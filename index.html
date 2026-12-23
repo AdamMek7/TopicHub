@@ -1,0 +1,3392 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="referrer" content="strict-origin-when-cross-origin" />
+  <title>TopicHub — Organize Links by Root Topics & Topics</title>
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Google Fonts: Inter -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'system-ui', '-apple-system', 'sans-serif'],
+          },
+          colors: {
+            obsidian: {
+              bg: '#08080a',
+              sidebar: '#0d0d10',
+              card: '#121216',
+              hover: '#18181e',
+              border: '#1e1e26',
+              text: '#f4f4f6',
+              muted: '#9494a3',
+            },
+          },
+        },
+      },
+    };
+  </script>
+  <style>
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      min-height: 100%;
+      background-color: #08080a;
+      color: #f4f4f6;
+      font-family: 'Inter', system-ui, -apple-system, sans-serif;
+    }
+
+    /* Subtle dark scrollbars */
+    ::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    ::-webkit-scrollbar-track {
+      background: transparent;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #23232d;
+      border-radius: 999px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: #343442;
+    }
+
+    /* Custom minimalist checkboxes */
+    .th-checkbox {
+      appearance: none;
+      -webkit-appearance: none;
+      width: 16px;
+      height: 16px;
+      border-radius: 4px;
+      border: 1px solid #32323f;
+      background-color: #0d0d10;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      transition: background-color 0.12s ease, border-color 0.12s ease;
+      flex-shrink: 0;
+      position: relative;
+    }
+    .th-checkbox:hover {
+      border-color: #6b6b7d;
+    }
+    .th-checkbox:checked {
+      background-color: #f4f4f6;
+      border-color: #f4f4f6;
+    }
+    .th-checkbox:checked::after {
+      content: '';
+      width: 9px;
+      height: 5px;
+      border-left: 2px solid #08080a;
+      border-bottom: 2px solid #08080a;
+      transform: rotate(-45deg) translate(0.5px, -0.5px);
+      display: block;
+    }
+    .th-checkbox:indeterminate {
+      background-color: #2c2c38;
+      border-color: #9494a3;
+    }
+    .th-checkbox:indeterminate::after {
+      content: '';
+      width: 8px;
+      height: 2px;
+      background-color: #f4f4f6;
+      border-radius: 1px;
+      display: block;
+    }
+
+    /* Chevron rotation */
+    .chevron-icon {
+      transition: transform 0.16s ease;
+    }
+    .chevron-open {
+      transform: rotate(180deg);
+    }
+
+    /* VideoView HTML5 Range Slider */
+    input[type='range'].vv-range {
+      -webkit-appearance: none;
+      appearance: none;
+      background: transparent;
+      cursor: pointer;
+    }
+    input[type='range'].vv-range::-webkit-slider-runnable-track {
+      height: 4px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.2);
+    }
+    input[type='range'].vv-range::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 12px;
+      height: 12px;
+      border-radius: 999px;
+      background: #f4f4f6;
+      margin-top: -4px;
+    }
+  </style>
+</head>
+<body class="bg-[#08080a] text-[#f4f4f6] antialiased selection:bg-[#2a2a36] selection:text-white">
+
+  <!-- =====================================================================
+       APP SHELL: 240px LEFT SIDEBAR + MAIN CONTENT
+  ===================================================================== -->
+  <div class="flex min-h-screen w-full">
+
+    <!-- Mobile Sidebar Backdrop -->
+    <div id="sidebar-backdrop" class="hidden fixed inset-0 z-40 bg-black/70 lg:hidden"></div>
+
+    <!-- ===================================================================
+         LEFT SIDEBAR (240px desktop, slide-over drawer on mobile)
+    =================================================================== -->
+    <aside
+      id="sidebar"
+      class="fixed lg:sticky top-0 left-0 z-50 lg:z-30 h-screen w-[240px] shrink-0 bg-[#0d0d10] border-r border-[#1e1e26] flex flex-col transform -translate-x-full lg:translate-x-0 transition-transform duration-200"
+    >
+      <!-- Brand Header -->
+      <div class="h-14 px-4 flex items-center justify-between border-b border-[#1e1e26] shrink-0">
+        <button id="brand-home-btn" type="button" class="flex items-center gap-2.5 text-left group">
+          <div class="w-7 h-7 rounded-lg bg-[#f4f4f6] text-[#08080a] flex items-center justify-center font-bold text-xs tracking-tight">
+            TH
+          </div>
+          <span class="font-semibold text-sm tracking-tight text-[#f4f4f6]">TopicHub</span>
+        </button>
+        <button id="close-sidebar-btn" type="button" class="lg:hidden p-1.5 rounded-lg text-[#9494a3] hover:text-white hover:bg-[#18181e]" aria-label="Close sidebar">
+          <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+          </svg>
+        </button>
+      </div>
+
+      <!-- Primary Navigation -->
+      <nav class="p-2.5 space-y-0.5 border-b border-[#1e1e26] shrink-0" aria-label="Primary navigation">
+        <button data-nav="all-topics" type="button" class="nav-btn w-full flex items-center justify-between px-2.5 py-2 rounded-lg text-xs font-medium transition">
+          <span class="flex items-center gap-2.5">
+            <svg class="w-4 h-4 text-[#9494a3]" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M3 7v10a2 2 0 002 2h14a2 2 0 002-2V9a2 2 0 00-2-2h-6l-2-2H5a2 2 0 00-2 2z" />
+            </svg>
+            <span>All Topics</span>
+          </span>
+          <span id="nav-count-topics" class="text-[11px] text-[#9494a3] tabular-nums">0</span>
+        </button>
+        <button data-nav="all-items" type="button" class="nav-btn w-full flex items-center justify-between px-2.5 py-2 rounded-lg text-xs font-medium transition">
+          <span class="flex items-center gap-2.5">
+            <svg class="w-4 h-4 text-[#9494a3]" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M4 6h16M4 12h16M4 18h16" />
+            </svg>
+            <span>All Items</span>
+          </span>
+          <span id="nav-count-items" class="text-[11px] text-[#9494a3] tabular-nums">0</span>
+        </button>
+        <button data-nav="favorites" type="button" class="nav-btn w-full flex items-center justify-between px-2.5 py-2 rounded-lg text-xs font-medium transition">
+          <span class="flex items-center gap-2.5">
+            <svg class="w-4 h-4 text-[#9494a3]" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M11.049 2.927c.3-.921 1.603-.921 1.902 0l1.519 4.674a1 1 0 00.95.69h4.915c.969 0 1.371 1.24.588 1.81l-3.976 2.888a1 1 0 00-.363 1.118l1.518 4.674c.3.922-.755 1.688-1.538 1.118l-3.976-2.888a1 1 0 00-1.176 0l-3.976 2.888c-.783.57-1.838-.197-1.538-1.118l1.518-4.674a1 1 0 00-.363-1.118l-3.976-2.888c-.784-.57-.38-1.81.588-1.81h4.914a1 1 0 00.951-.69l1.519-4.674z" />
+            </svg>
+            <span>Favorites</span>
+          </span>
+          <span id="nav-count-favorites" class="text-[11px] text-[#9494a3] tabular-nums">0</span>
+        </button>
+      </nav>
+
+      <!-- Topics Tree Section -->
+      <div class="flex-1 flex flex-col min-h-0">
+        <!-- Section Header -->
+        <div class="px-3 pt-3 pb-2 flex items-center justify-between gap-1 shrink-0">
+          <span class="text-[11px] font-semibold uppercase tracking-wider text-[#9494a3]">Topics</span>
+          <div class="flex items-center gap-1">
+            <button
+              id="sidebar-sort-btn"
+              type="button"
+              title="Toggle sort (A–Z / Count)"
+              class="px-1.5 py-0.5 rounded text-[10px] font-medium text-[#9494a3] hover:text-[#f4f4f6] hover:bg-[#18181e] transition"
+            >
+              A–Z
+            </button>
+            <button
+              id="sidebar-add-root-btn"
+              type="button"
+              title="Create Root Topic"
+              class="px-1.5 py-0.5 rounded text-[10px] font-medium text-[#f4f4f6] bg-[#18181e] hover:bg-[#23232c] border border-[#262632] transition"
+            >
+              + Root
+            </button>
+          </div>
+        </div>
+
+        <!-- Sidebar Filter Input -->
+        <div class="px-2.5 pb-2 shrink-0">
+          <input
+            id="sidebar-filter-input"
+            type="text"
+            placeholder="Filter topics..."
+            aria-label="Filter sidebar topics"
+            class="w-full bg-[#08080a] text-[#f4f4f6] placeholder-[#646473] text-xs rounded-lg px-2.5 py-1.5 border border-[#1e1e26] focus:border-[#3b3b4b] focus:outline-none transition"
+          />
+        </div>
+
+        <!-- Scrollable Tree List -->
+        <div id="sidebar-tree" class="flex-1 overflow-y-auto px-2 pb-3 space-y-0.5">
+          <!-- Rendered by JS -->
+        </div>
+      </div>
+
+      <!-- Sidebar Footer: Backup Menu -->
+      <div class="p-2.5 border-t border-[#1e1e26] relative shrink-0">
+        <button
+          id="backup-menu-btn"
+          type="button"
+          class="w-full flex items-center justify-between px-2.5 py-2 rounded-lg text-xs font-medium text-[#9494a3] hover:text-[#f4f4f6] hover:bg-[#18181e] transition"
+        >
+          <span class="flex items-center gap-2">
+            <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12" />
+            </svg>
+            <span>Backup & Data</span>
+          </span>
+          <svg class="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M5 15l7-7 7 7" />
+          </svg>
+        </button>
+
+        <!-- Backup Popover -->
+        <div
+          id="backup-popover"
+          class="hidden absolute bottom-12 left-2.5 right-2.5 bg-[#121216] border border-[#262632] rounded-xl p-1.5 z-50 space-y-0.5"
+        >
+          <button id="export-txt-btn" type="button" class="w-full flex items-center gap-2 px-2.5 py-2 rounded-lg text-xs text-[#f4f4f6] hover:bg-[#18181e] transition text-left">
+            <svg class="w-3.5 h-3.5 text-[#9494a3]" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
+            </svg>
+            Export Plaintext (.txt)
+          </button>
+          <button id="export-json-btn" type="button" class="w-full flex items-center gap-2 px-2.5 py-2 rounded-lg text-xs text-[#f4f4f6] hover:bg-[#18181e] transition text-left">
+            <svg class="w-3.5 h-3.5 text-[#9494a3]" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4" />
+            </svg>
+            Export JSON
+          </button>
+          <button id="import-json-btn" type="button" class="w-full flex items-center gap-2 px-2.5 py-2 rounded-lg text-xs text-[#f4f4f6] hover:bg-[#18181e] transition text-left">
+            <svg class="w-3.5 h-3.5 text-[#9494a3]" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12" />
+            </svg>
+            Import JSON
+          </button>
+          <div class="h-px bg-[#1e1e26] my-1"></div>
+          <button id="clear-all-btn" type="button" class="w-full flex items-center gap-2 px-2.5 py-2 rounded-lg text-xs text-rose-400 hover:bg-rose-500/10 transition text-left">
+            <svg class="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
+            </svg>
+            Clear All Data
+          </button>
+        </div>
+        <input id="import-json-input" type="file" accept="application/json,.json" class="hidden" />
+      </div>
+    </aside>
+
+    <!-- ===================================================================
+         MAIN WORKSPACE
+    =================================================================== -->
+    <div class="flex-1 flex flex-col min-w-0 min-h-screen">
+      <!-- Minimal Top Bar -->
+      <header class="sticky top-0 z-20 h-14 bg-[#08080a]/95 backdrop-blur border-b border-[#1e1e26] px-4 sm:px-6 flex items-center justify-between gap-3">
+        <div class="flex items-center gap-3 flex-1 min-w-0 max-w-xl">
+          <!-- Mobile Menu Button -->
+          <button id="open-sidebar-btn" type="button" class="lg:hidden p-2 -ml-2 rounded-lg text-[#9494a3] hover:text-white hover:bg-[#18181e]" aria-label="Open menu">
+            <svg class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M4 6h16M4 12h16M4 18h16" />
+            </svg>
+          </button>
+
+          <!-- Search Input -->
+          <div class="relative flex-1">
+            <svg class="w-4 h-4 text-[#646473] absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-4.35-4.35m0 0A7.5 7.5 0 104.5 4.5a7.5 7.5 0 0012.15 12.15z" />
+            </svg>
+            <input
+              id="global-search-input"
+              type="text"
+              placeholder="Search root topics, topics, links..."
+              aria-label="Search"
+              class="w-full bg-[#121216] text-[#f4f4f6] placeholder-[#646473] text-xs sm:text-sm rounded-lg pl-9 pr-8 py-2 border border-[#1e1e26] focus:border-[#3b3b4b] focus:outline-none transition"
+            />
+            <button id="clear-search-btn" type="button" class="hidden absolute right-2.5 top-1/2 -translate-y-1/2 text-[#9494a3] hover:text-white p-0.5">
+              <svg class="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.2">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+              </svg>
+            </button>
+          </div>
+        </div>
+
+        <!-- Primary Top Actions -->
+        <div class="flex items-center gap-2 shrink-0">
+          <button
+            id="open-paste-btn"
+            type="button"
+            class="px-3 py-1.5 rounded-lg text-xs font-medium text-[#f4f4f6] bg-[#121216] hover:bg-[#18181e] border border-[#1e1e26] transition flex items-center gap-1.5"
+          >
+            <svg class="w-3.5 h-3.5 text-[#9494a3]" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2" />
+            </svg>
+            <span class="hidden sm:inline">Paste List</span>
+          </button>
+          <button
+            id="open-add-btn"
+            type="button"
+            class="px-3.5 py-1.5 rounded-lg text-xs font-semibold bg-[#f4f4f6] hover:bg-white text-[#08080a] transition flex items-center gap-1.5"
+          >
+            <svg class="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.4">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m8-8H4" />
+            </svg>
+            <span>Add</span>
+          </button>
+        </div>
+      </header>
+
+      <!-- Main Dynamic Content -->
+      <main id="main-content" class="flex-1 w-full max-w-6xl mx-auto px-4 sm:px-6 py-6 pb-28">
+        <!-- Rendered by JS -->
+      </main>
+    </div>
+  </div>
+
+  <!-- =====================================================================
+       FLOATING BULK ACTION BAR (MULTI-TOPIC SELECTION)
+  ===================================================================== -->
+  <div
+    id="bulk-bar"
+    class="hidden fixed bottom-5 left-1/2 -translate-x-1/2 z-40 max-w-[95vw] bg-[#121216] border border-[#2c2c38] rounded-xl px-3.5 py-2.5 flex flex-wrap items-center gap-2 sm:gap-3"
+  >
+    <div class="flex items-center gap-2 pr-1 border-r border-[#1e1e26]">
+      <span id="bulk-count-badge" class="text-xs font-semibold text-[#f4f4f6] whitespace-nowrap">0 topics</span>
+      <span id="bulk-links-badge" class="text-[11px] text-[#9494a3] whitespace-nowrap">(0 links)</span>
+    </div>
+    <button
+      id="bulk-open-btn"
+      type="button"
+      class="px-2.5 py-1.5 rounded-lg text-xs font-semibold bg-[#f4f4f6] hover:bg-white text-[#08080a] transition flex items-center gap-1.5"
+    >
+      <svg class="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.2">
+        <path stroke-linecap="round" stroke-linejoin="round" d="M10 6H6a2 2 0 00-2 2v10a2 2 0 002 2h10a2 2 0 002-2v-4M14 4h6m0 0v6m0-6L10 14" />
+      </svg>
+      <span id="bulk-open-label">Open All Links</span>
+    </button>
+    <button
+      id="bulk-move-btn"
+      type="button"
+      class="px-2.5 py-1.5 rounded-lg text-xs font-medium bg-[#18181e] hover:bg-[#23232c] text-[#f4f4f6] border border-[#262632] transition flex items-center gap-1.5"
+    >
+      <svg class="w-3.5 h-3.5 text-[#9494a3]" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+        <path stroke-linecap="round" stroke-linejoin="round" d="M3 7v10a2 2 0 002 2h14a2 2 0 002-2V9a2 2 0 00-2-2h-6l-2-2H5a2 2 0 00-2 2z" />
+      </svg>
+      <span>Move to Root</span>
+    </button>
+    <button
+      id="bulk-delete-btn"
+      type="button"
+      class="px-2.5 py-1.5 rounded-lg text-xs font-medium bg-rose-500/10 hover:bg-rose-500/20 text-rose-400 border border-rose-500/20 transition flex items-center gap-1.5"
+    >
+      <svg class="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+        <path stroke-linecap="round" stroke-linejoin="round" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
+      </svg>
+      <span id="bulk-delete-label">Delete Links</span>
+    </button>
+    <button
+      id="bulk-clear-btn"
+      type="button"
+      title="Clear selection (Esc)"
+      class="p-1.5 rounded-lg text-[#9494a3] hover:text-white hover:bg-[#18181e] transition"
+    >
+      <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+        <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+      </svg>
+    </button>
+  </div>
+
+  <!-- =====================================================================
+       MODAL 1: ADD / PASTE LIST MODAL
+  ===================================================================== -->
+  <div id="add-modal" class="hidden fixed inset-0 z-50 bg-black/75 flex items-center justify-center p-4">
+    <div class="bg-[#121216] border border-[#262632] rounded-xl w-full max-w-2xl max-h-[90vh] flex flex-col overflow-hidden">
+      <!-- Modal Header & Tabs -->
+      <div class="px-5 pt-4 pb-3 border-b border-[#1e1e26] flex items-center justify-between gap-3">
+        <div class="flex items-center gap-1 bg-[#08080a] p-1 rounded-lg border border-[#1e1e26]">
+          <button id="tab-single-btn" type="button" class="px-3 py-1.5 rounded-md text-xs font-semibold transition">Single Link</button>
+          <button id="tab-paste-btn" type="button" class="px-3 py-1.5 rounded-md text-xs font-semibold transition">Paste List</button>
+        </div>
+        <button id="close-add-modal" type="button" class="p-1.5 rounded-lg text-[#9494a3] hover:text-white hover:bg-[#18181e]">
+          <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+          </svg>
+        </button>
+      </div>
+
+      <!-- TAB 1: SINGLE LINK -->
+      <form id="single-add-form" class="p-5 space-y-4 overflow-y-auto">
+        <div>
+          <label for="single-url" class="block text-xs font-medium text-[#9494a3] mb-1.5">Link URL *</label>
+          <input
+            id="single-url"
+            type="text"
+            required
+            placeholder="https://www.youtube.com/watch?v=..."
+            class="w-full bg-[#08080a] text-[#f4f4f6] placeholder-[#646473] text-sm rounded-lg px-3.5 py-2.5 border border-[#1e1e26] focus:border-[#4b4b5c] focus:outline-none"
+          />
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+          <div>
+            <label for="single-topic" class="block text-xs font-medium text-[#9494a3] mb-1.5">Topic *</label>
+            <input
+              id="single-topic"
+              type="text"
+              required
+              list="existing-topics-datalist"
+              placeholder="e.g. Messi, Tacos"
+              class="w-full bg-[#08080a] text-[#f4f4f6] placeholder-[#646473] text-sm rounded-lg px-3.5 py-2.5 border border-[#1e1e26] focus:border-[#4b4b5c] focus:outline-none"
+            />
+            <datalist id="existing-topics-datalist"></datalist>
+          </div>
+          <div>
+            <label for="single-root" class="block text-xs font-medium text-[#9494a3] mb-1.5">Root Topic <span class="text-[#646473]">(optional)</span></label>
+            <input
+              id="single-root"
+              type="text"
+              list="existing-roots-datalist"
+              placeholder="e.g. Soccer, Cooking"
+              class="w-full bg-[#08080a] text-[#f4f4f6] placeholder-[#646473] text-sm rounded-lg px-3.5 py-2.5 border border-[#1e1e26] focus:border-[#4b4b5c] focus:outline-none"
+            />
+            <datalist id="existing-roots-datalist"></datalist>
+          </div>
+        </div>
+
+        <div>
+          <label for="single-title" class="block text-xs font-medium text-[#9494a3] mb-1.5">Title <span class="text-[#646473]">(optional — auto-detected for YouTube)</span></label>
+          <input
+            id="single-title"
+            type="text"
+            placeholder="Custom title..."
+            class="w-full bg-[#08080a] text-[#f4f4f6] placeholder-[#646473] text-sm rounded-lg px-3.5 py-2.5 border border-[#1e1e26] focus:border-[#4b4b5c] focus:outline-none"
+          />
+        </div>
+
+        <label class="flex items-center gap-2.5 cursor-pointer select-none pt-1">
+          <input id="single-open-player" type="checkbox" class="th-checkbox" />
+          <span class="text-xs text-[#9494a3]">Open in Video Player (for direct video stream URLs)</span>
+        </label>
+
+        <div class="flex items-center justify-end gap-2 pt-2 border-t border-[#1e1e26]">
+          <button type="button" id="cancel-single-btn" class="px-3.5 py-2 rounded-lg text-xs font-medium text-[#9494a3] hover:text-white hover:bg-[#18181e] transition">Cancel</button>
+          <button type="submit" class="px-4 py-2 rounded-lg text-xs font-semibold bg-[#f4f4f6] hover:bg-white text-[#08080a] transition">Save Link</button>
+        </div>
+      </form>
+
+      <!-- TAB 2: PASTE LIST -->
+      <div id="paste-add-panel" class="hidden p-5 space-y-4 overflow-y-auto">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+          <p class="text-xs text-[#9494a3]">
+            Use <code class="text-[#f4f4f6] bg-[#08080a] px-1.5 py-0.5 rounded border border-[#1e1e26]">Root &gt; Topic</code> or <code class="text-[#f4f4f6] bg-[#08080a] px-1.5 py-0.5 rounded border border-[#1e1e26]">Topic</code> followed by links underneath, separated by blank lines.
+          </p>
+          <button id="paste-load-example-btn" type="button" class="shrink-0 px-2.5 py-1 rounded-lg text-xs font-medium text-[#f4f4f6] bg-[#18181e] hover:bg-[#23232c] border border-[#262632] transition">
+            Load Example
+          </button>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 items-end">
+          <div>
+            <label for="paste-default-root" class="block text-xs font-medium text-[#9494a3] mb-1.5">Default Root Topic <span class="text-[#646473]">(for lines without &gt;)</span></label>
+            <select
+              id="paste-default-root"
+              class="w-full bg-[#08080a] text-[#f4f4f6] text-xs rounded-lg px-3 py-2 border border-[#1e1e26] focus:border-[#4b4b5c] focus:outline-none"
+            >
+              <option value="">None (Ungrouped)</option>
+            </select>
+          </div>
+          <div id="paste-summary-pill" class="text-xs text-[#9494a3] sm:text-right">
+            0 links ready to add
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-3.5">
+          <div>
+            <textarea
+              id="paste-textarea"
+              rows="9"
+              placeholder="Soccer > Messi&#10;https://www.youtube.com/watch?v=DT848Idy-fY&#10;&#10;Soccer > Neymar&#10;https://www.youtube.com/watch?v=m-zk-eNP-Bo"
+              class="w-full h-56 bg-[#08080a] text-[#f4f4f6] placeholder-[#525260] text-xs font-mono rounded-lg p-3 border border-[#1e1e26] focus:border-[#4b4b5c] focus:outline-none resize-none"
+            ></textarea>
+          </div>
+          <div class="h-56 bg-[#08080a] border border-[#1e1e26] rounded-lg p-3 overflow-y-auto">
+            <div class="text-[11px] font-semibold uppercase tracking-wider text-[#646473] mb-2">Live Preview</div>
+            <div id="paste-preview-list" class="space-y-2.5 text-xs text-[#9494a3]">
+              <p class="text-[#646473]">Paste topics and links on the left to preview.</p>
+            </div>
+          </div>
+        </div>
+
+        <div class="flex items-center justify-end gap-2 pt-2 border-t border-[#1e1e26]">
+          <button type="button" id="cancel-paste-btn" class="px-3.5 py-2 rounded-lg text-xs font-medium text-[#9494a3] hover:text-white hover:bg-[#18181e] transition">Cancel</button>
+          <button type="button" id="confirm-paste-btn" disabled class="px-4 py-2 rounded-lg text-xs font-semibold bg-[#f4f4f6] hover:bg-white disabled:opacity-40 disabled:cursor-not-allowed text-[#08080a] transition">
+            Add All Links
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- =====================================================================
+       MODAL 2: CREATE / EDIT ROOT TOPIC MODAL
+  ===================================================================== -->
+  <div id="root-modal" class="hidden fixed inset-0 z-50 bg-black/75 flex items-center justify-center p-4">
+    <div class="bg-[#121216] border border-[#262632] rounded-xl w-full max-w-md overflow-hidden">
+      <div class="px-5 py-4 border-b border-[#1e1e26] flex items-center justify-between">
+        <h2 id="root-modal-title" class="text-sm font-semibold text-[#f4f4f6]">Create Root Topic</h2>
+        <button id="close-root-modal" type="button" class="p-1 rounded-lg text-[#9494a3] hover:text-white hover:bg-[#18181e]">
+          <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+          </svg>
+        </button>
+      </div>
+      <form id="root-form" class="p-5 space-y-4">
+        <input type="hidden" id="root-edit-id" />
+        <div>
+          <label for="root-name-input" class="block text-xs font-medium text-[#9494a3] mb-1.5">Root Topic Name *</label>
+          <input
+            id="root-name-input"
+            type="text"
+            required
+            maxlength="40"
+            placeholder="e.g. Soccer, Cooking, Learning"
+            class="w-full bg-[#08080a] text-[#f4f4f6] placeholder-[#646473] text-sm rounded-lg px-3.5 py-2.5 border border-[#1e1e26] focus:border-[#4b4b5c] focus:outline-none"
+          />
+        </div>
+        <div>
+          <span class="block text-xs font-medium text-[#9494a3] mb-2">Accent Dot Color</span>
+          <div id="root-color-picker" class="flex items-center gap-2 flex-wrap">
+            <!-- Rendered by JS -->
+          </div>
+        </div>
+        <div id="root-pull-topics-section" class="hidden">
+          <span class="block text-xs font-medium text-[#9494a3] mb-1.5">Pull existing ungrouped topics into this Root</span>
+          <div id="root-pull-topics-list" class="max-h-36 overflow-y-auto bg-[#08080a] border border-[#1e1e26] rounded-lg p-2 space-y-1">
+            <!-- Rendered by JS -->
+          </div>
+        </div>
+        <div class="flex items-center justify-end gap-2 pt-2 border-t border-[#1e1e26]">
+          <button type="button" id="cancel-root-btn" class="px-3.5 py-2 rounded-lg text-xs font-medium text-[#9494a3] hover:text-white hover:bg-[#18181e]">Cancel</button>
+          <button type="submit" id="save-root-btn" class="px-4 py-2 rounded-lg text-xs font-semibold bg-[#f4f4f6] hover:bg-white text-[#08080a]">Save Root Topic</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- =====================================================================
+       MODAL 3: EDIT LINK MODAL
+  ===================================================================== -->
+  <div id="edit-link-modal" class="hidden fixed inset-0 z-50 bg-black/75 flex items-center justify-center p-4">
+    <div class="bg-[#121216] border border-[#262632] rounded-xl w-full max-w-md overflow-hidden">
+      <div class="px-5 py-4 border-b border-[#1e1e26] flex items-center justify-between">
+        <h2 class="text-sm font-semibold text-[#f4f4f6]">Edit Link</h2>
+        <button id="close-edit-link-modal" type="button" class="p-1 rounded-lg text-[#9494a3] hover:text-white hover:bg-[#18181e]">
+          <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+          </svg>
+        </button>
+      </div>
+      <form id="edit-link-form" class="p-5 space-y-4">
+        <input type="hidden" id="edit-link-id" />
+        <div>
+          <label for="edit-link-title" class="block text-xs font-medium text-[#9494a3] mb-1.5">Title</label>
+          <input id="edit-link-title" type="text" required class="w-full bg-[#08080a] text-[#f4f4f6] text-sm rounded-lg px-3.5 py-2 border border-[#1e1e26] focus:border-[#4b4b5c] focus:outline-none" />
+        </div>
+        <div>
+          <label for="edit-link-url" class="block text-xs font-medium text-[#9494a3] mb-1.5">URL</label>
+          <input id="edit-link-url" type="text" required class="w-full bg-[#08080a] text-[#f4f4f6] text-sm rounded-lg px-3.5 py-2 border border-[#1e1e26] focus:border-[#4b4b5c] focus:outline-none" />
+        </div>
+        <div>
+          <label for="edit-link-topic" class="block text-xs font-medium text-[#9494a3] mb-1.5">Topic</label>
+          <input id="edit-link-topic" type="text" required list="existing-topics-datalist" class="w-full bg-[#08080a] text-[#f4f4f6] text-sm rounded-lg px-3.5 py-2 border border-[#1e1e26] focus:border-[#4b4b5c] focus:outline-none" />
+        </div>
+        <label class="flex items-center gap-2.5 cursor-pointer select-none">
+          <input id="edit-link-player" type="checkbox" class="th-checkbox" />
+          <span class="text-xs text-[#9494a3]">Open in Video Player</span>
+        </label>
+        <div class="flex items-center justify-end gap-2 pt-2 border-t border-[#1e1e26]">
+          <button type="button" id="cancel-edit-link-btn" class="px-3.5 py-2 rounded-lg text-xs font-medium text-[#9494a3] hover:text-white hover:bg-[#18181e]">Cancel</button>
+          <button type="submit" class="px-4 py-2 rounded-lg text-xs font-semibold bg-[#f4f4f6] hover:bg-white text-[#08080a]">Save Changes</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- =====================================================================
+       MODAL 4: RENAME TOPIC MODAL
+  ===================================================================== -->
+  <div id="rename-topic-modal" class="hidden fixed inset-0 z-50 bg-black/75 flex items-center justify-center p-4">
+    <div class="bg-[#121216] border border-[#262632] rounded-xl w-full max-w-sm overflow-hidden">
+      <div class="px-5 py-4 border-b border-[#1e1e26] flex items-center justify-between">
+        <h2 class="text-sm font-semibold text-[#f4f4f6]">Rename Topic</h2>
+        <button id="close-rename-topic-modal" type="button" class="p-1 rounded-lg text-[#9494a3] hover:text-white hover:bg-[#18181e]">
+          <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+          </svg>
+        </button>
+      </div>
+      <form id="rename-topic-form" class="p-5 space-y-4">
+        <input type="hidden" id="rename-topic-old" />
+        <div>
+          <label for="rename-topic-new" class="block text-xs font-medium text-[#9494a3] mb-1.5">New Topic Name</label>
+          <input id="rename-topic-new" type="text" required maxlength="40" class="w-full bg-[#08080a] text-[#f4f4f6] text-sm rounded-lg px-3.5 py-2 border border-[#1e1e26] focus:border-[#4b4b5c] focus:outline-none" />
+        </div>
+        <div class="flex items-center justify-end gap-2 pt-2 border-t border-[#1e1e26]">
+          <button type="button" id="cancel-rename-topic-btn" class="px-3.5 py-2 rounded-lg text-xs font-medium text-[#9494a3] hover:text-white hover:bg-[#18181e]">Cancel</button>
+          <button type="submit" class="px-4 py-2 rounded-lg text-xs font-semibold bg-[#f4f4f6] hover:bg-white text-[#08080a]">Rename</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- =====================================================================
+       MODAL 5: MOVE TOPIC(S) TO ROOT MODAL
+  ===================================================================== -->
+  <div id="move-root-modal" class="hidden fixed inset-0 z-50 bg-black/75 flex items-center justify-center p-4">
+    <div class="bg-[#121216] border border-[#262632] rounded-xl w-full max-w-md overflow-hidden">
+      <div class="px-5 py-4 border-b border-[#1e1e26] flex items-center justify-between">
+        <h2 id="move-root-title" class="text-sm font-semibold text-[#f4f4f6]">Move to Root Topic</h2>
+        <button id="close-move-root-modal" type="button" class="p-1 rounded-lg text-[#9494a3] hover:text-white hover:bg-[#18181e]">
+          <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+          </svg>
+        </button>
+      </div>
+      <form id="move-root-form" class="p-5 space-y-4">
+        <p id="move-root-desc" class="text-xs text-[#9494a3]"></p>
+        <div>
+          <label for="move-root-select" class="block text-xs font-medium text-[#9494a3] mb-1.5">Destination Root Topic</label>
+          <select id="move-root-select" class="w-full bg-[#08080a] text-[#f4f4f6] text-sm rounded-lg px-3 py-2 border border-[#1e1e26] focus:border-[#4b4b5c] focus:outline-none">
+            <!-- Populated by JS -->
+          </select>
+        </div>
+        <div id="move-root-new-wrap" class="hidden">
+          <label for="move-root-new-name" class="block text-xs font-medium text-[#9494a3] mb-1.5">New Root Topic Name</label>
+          <input id="move-root-new-name" type="text" maxlength="40" placeholder="e.g. Sports" class="w-full bg-[#08080a] text-[#f4f4f6] text-sm rounded-lg px-3.5 py-2 border border-[#1e1e26] focus:border-[#4b4b5c] focus:outline-none" />
+        </div>
+        <div class="flex items-center justify-end gap-2 pt-2 border-t border-[#1e1e26]">
+          <button type="button" id="cancel-move-root-btn" class="px-3.5 py-2 rounded-lg text-xs font-medium text-[#9494a3] hover:text-white hover:bg-[#18181e]">Cancel</button>
+          <button type="submit" class="px-4 py-2 rounded-lg text-xs font-semibold bg-[#f4f4f6] hover:bg-white text-[#08080a]">Move</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- =====================================================================
+       MODAL 6: GENERIC CUSTOM CONFIRMATION MODAL (including Delete Root 2-choice)
+  ===================================================================== -->
+  <div id="confirm-modal" class="hidden fixed inset-0 z-50 bg-black/75 flex items-center justify-center p-4">
+    <div class="bg-[#121216] border border-[#262632] rounded-xl w-full max-w-md overflow-hidden">
+      <div class="px-5 py-4 border-b border-[#1e1e26]">
+        <h2 id="confirm-title" class="text-sm font-semibold text-[#f4f4f6]">Confirm Action</h2>
+      </div>
+      <div class="p-5 space-y-4">
+        <div id="confirm-body" class="text-xs text-[#9494a3] leading-relaxed"></div>
+        <div id="confirm-actions" class="flex flex-wrap items-center justify-end gap-2 pt-2 border-t border-[#1e1e26]">
+          <!-- Rendered by JS -->
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- =====================================================================
+       MODAL 7: BULK OPEN LINKS FALLBACK MODAL (POPUP BLOCKER HANDLER)
+  ===================================================================== -->
+  <div id="bulk-open-modal" class="hidden fixed inset-0 z-50 bg-black/75 flex items-center justify-center p-4">
+    <div class="bg-[#121216] border border-[#262632] rounded-xl w-full max-w-lg max-h-[85vh] flex flex-col overflow-hidden">
+      <div class="px-5 py-4 border-b border-[#1e1e26] flex items-center justify-between">
+        <div>
+          <h2 class="text-sm font-semibold text-[#f4f4f6]">Bulk Open Links</h2>
+          <p id="bulk-open-subtitle" class="text-xs text-[#9494a3] mt-0.5">Your browser blocked some popups.</p>
+        </div>
+        <button id="close-bulk-open-modal" type="button" class="p-1 rounded-lg text-[#9494a3] hover:text-white hover:bg-[#18181e]">
+          <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+          </svg>
+        </button>
+      </div>
+      <div class="px-5 py-3 border-b border-[#1e1e26] flex items-center gap-2 bg-[#0d0d10]">
+        <button id="bulk-retry-open-btn" type="button" class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-[#f4f4f6] hover:bg-white text-[#08080a] transition">
+          Try Opening Remaining
+        </button>
+        <button id="bulk-copy-urls-btn" type="button" class="px-3 py-1.5 rounded-lg text-xs font-medium bg-[#18181e] hover:bg-[#23232c] text-[#f4f4f6] border border-[#262632] transition">
+          Copy All URLs
+        </button>
+      </div>
+      <div id="bulk-open-list" class="p-4 overflow-y-auto space-y-2 flex-1">
+        <!-- Rendered by JS -->
+      </div>
+    </div>
+  </div>
+
+  <!-- =====================================================================
+       FULL-SCREEN VIDEOVIEW PLAYER (100vw x 100vh)
+  ===================================================================== -->
+  <div id="videoview" class="hidden fixed inset-0 z-[100] w-screen h-screen bg-black flex flex-col select-none">
+    <!-- 52px Top Bar (always sits cleanly above iframe/video) -->
+    <div id="vv-topbar" class="h-[52px] shrink-0 bg-[#08080a] border-b border-[#1e1e26] px-4 flex items-center justify-between gap-3 z-20 transition-opacity duration-200">
+      <div class="flex items-center gap-3 min-w-0">
+        <button id="vv-close-btn" type="button" title="Close (Esc)" class="p-1.5 rounded-lg text-[#9494a3] hover:text-white hover:bg-[#18181e] transition shrink-0">
+          <svg class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+          </svg>
+        </button>
+        <div class="min-w-0">
+          <div id="vv-title" class="text-xs sm:text-sm font-semibold text-[#f4f4f6] truncate">Video</div>
+          <div id="vv-subtitle" class="text-[11px] text-[#9494a3] truncate">Topic</div>
+        </div>
+      </div>
+
+      <div class="flex items-center gap-2 shrink-0 relative">
+        <!-- YouTube-only Controls -->
+        <button id="vv-yt-domain-btn" type="button" class="hidden px-2.5 py-1 rounded-lg text-[11px] font-medium bg-[#121216] hover:bg-[#18181e] text-[#f4f4f6] border border-[#262632] transition">
+          No-Cookie
+        </button>
+        <button id="vv-err153-btn" type="button" class="hidden px-2.5 py-1 rounded-lg text-[11px] font-medium text-amber-300 bg-amber-500/10 hover:bg-amber-500/20 border border-amber-500/25 transition">
+          Error 153?
+        </button>
+        <a
+          id="vv-external-link"
+          href="#"
+          target="_blank"
+          rel="noopener noreferrer"
+          class="px-2.5 py-1 rounded-lg text-[11px] font-medium bg-[#121216] hover:bg-[#18181e] text-[#f4f4f6] border border-[#262632] transition flex items-center gap-1"
+        >
+          <span id="vv-external-label">Open Link</span>
+          <svg class="w-3 h-3" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M10 6H6a2 2 0 00-2 2v10a2 2 0 002 2h10a2 2 0 002-2v-4M14 4h6m0 0v6m0-6L10 14" />
+          </svg>
+        </a>
+
+        <!-- Error 153 Helper Popover -->
+        <div id="vv-err153-popover" class="hidden absolute right-0 top-10 w-80 bg-[#121216] border border-[#2c2c38] rounded-xl p-4 z-30 space-y-3 text-xs">
+          <div class="flex items-center justify-between">
+            <span class="font-semibold text-[#f4f4f6]">Fixing YouTube Error 153</span>
+            <button id="vv-err153-close" type="button" class="text-[#9494a3] hover:text-white">✕</button>
+          </div>
+          <p class="text-[#9494a3] leading-relaxed">
+            Error 153 occurs when YouTube receives no HTTP Referer header (common on <code class="text-[#f4f4f6]">file://</code> or sandboxed previews).
+          </p>
+          <div class="flex flex-col gap-1.5">
+            <button id="vv-pop-popup-btn" type="button" class="w-full py-1.5 px-3 rounded-lg bg-[#f4f4f6] hover:bg-white text-[#08080a] font-semibold transition">
+              Watch in Popup Player
+            </button>
+            <button id="vv-pop-switch-btn" type="button" class="w-full py-1.5 px-3 rounded-lg bg-[#18181e] hover:bg-[#23232c] text-[#f4f4f6] border border-[#262632] transition">
+              Switch Embed Domain (No-Cookie / Standard)
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Stage Container (flex-1) -->
+    <div id="vv-stage" class="relative flex-1 w-full bg-black overflow-hidden flex items-center justify-center">
+      <!-- Iframe Mount (YouTube / Vimeo) -->
+      <div id="vv-iframe-mount" class="hidden w-full h-full"></div>
+
+      <!-- Restricted-Environment YouTube Launcher -->
+      <div id="vv-restricted-launcher" class="hidden relative w-full h-full flex items-center justify-center p-6">
+        <img id="vv-launcher-bg" src="" alt="" class="absolute inset-0 w-full h-full object-cover opacity-25 blur-xl scale-105 pointer-events-none" />
+        <div class="relative z-10 max-w-md w-full bg-[#121216]/95 border border-[#262632] rounded-xl p-6 text-center space-y-4">
+          <div class="w-11 h-11 rounded-full bg-[#f4f4f6] text-[#08080a] mx-auto flex items-center justify-center">
+            <svg class="w-5 h-5 ml-0.5" fill="currentColor" viewBox="0 0 20 20"><path d="M6.3 2.841A1.5 1.5 0 004 4.11V15.89a1.5 1.5 0 002.3 1.269l9.344-5.89a1.5 1.5 0 000-2.538L6.3 2.84z"/></svg>
+          </div>
+          <div>
+            <h3 id="vv-launcher-title" class="text-sm font-semibold text-[#f4f4f6]">YouTube Video</h3>
+            <p class="text-xs text-[#9494a3] mt-1 leading-relaxed">
+              This page is running in a restricted origin (<code class="text-[#f4f4f6]">file://</code> or sandboxed frame), which causes YouTube Error 153 in inline embeds.
+            </p>
+          </div>
+          <div class="flex flex-col gap-2">
+            <button id="vv-launcher-popup-btn" type="button" class="w-full py-2.5 rounded-lg text-xs font-semibold bg-[#f4f4f6] hover:bg-white text-[#08080a] transition">
+              Watch in Popup Player
+            </button>
+            <a id="vv-launcher-yt-link" href="#" target="_blank" rel="noopener noreferrer" class="w-full py-2 rounded-lg text-xs font-medium bg-[#18181e] hover:bg-[#23232c] text-[#f4f4f6] border border-[#262632] transition block">
+              Open on YouTube
+            </a>
+            <button id="vv-launcher-inline-btn" type="button" class="w-full py-1.5 rounded-lg text-xs text-[#9494a3] hover:text-white transition">
+              Try Inline Embed Anyway
+            </button>
+          </div>
+          <div class="pt-2 border-t border-[#1e1e26] text-[11px] text-[#9494a3] flex items-center justify-between gap-2">
+            <span class="truncate">Local server tip: <code class="text-[#f4f4f6]">python -m http.server 8000</code></span>
+            <button id="vv-copy-server-cmd" type="button" class="shrink-0 px-2 py-1 rounded bg-[#18181e] hover:bg-[#23232c] text-[#f4f4f6] text-[10px]">Copy</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- HTML5 Direct Video Player -->
+      <div id="vv-html5-wrap" class="hidden relative w-full h-full flex items-center justify-center bg-black">
+        <video id="vv-video" class="w-full h-full object-contain" playsinline></video>
+
+        <!-- Buffering Spinner -->
+        <div id="vv-spinner" class="hidden absolute inset-0 flex items-center justify-center pointer-events-none">
+          <div class="w-10 h-10 rounded-full border-2 border-white/20 border-t-white animate-spin"></div>
+        </div>
+
+        <!-- HTML5 Error Fallback -->
+        <div id="vv-html5-error" class="hidden absolute inset-0 flex items-center justify-center p-6 bg-black/90">
+          <div class="max-w-sm w-full bg-[#121216] border border-[#262632] rounded-xl p-5 text-center space-y-3">
+            <p class="text-sm font-semibold text-[#f4f4f6]">Unable to play video stream</p>
+            <p class="text-xs text-[#9494a3]">The media format or CORS policy prevented playback in this player.</p>
+            <a id="vv-error-direct-link" href="#" target="_blank" rel="noopener noreferrer" class="inline-block px-4 py-2 rounded-lg text-xs font-semibold bg-[#f4f4f6] text-[#08080a]">
+              Open Direct Link
+            </a>
+          </div>
+        </div>
+
+        <!-- Auto-hiding HTML5 Controls -->
+        <div id="vv-controls" class="absolute bottom-0 left-0 right-0 bg-gradient-to-t from-black/90 via-black/60 to-transparent px-4 pt-8 pb-4 space-y-2.5 transition-opacity duration-200">
+          <!-- Progress Scrubber -->
+          <div id="vv-progress-wrap" class="relative h-2 flex items-center cursor-pointer group">
+            <div class="w-full h-1 bg-white/20 rounded-full overflow-hidden">
+              <div id="vv-buffered-bar" class="h-full bg-white/35 w-0"></div>
+            </div>
+            <div id="vv-played-bar" class="absolute left-0 h-1 bg-[#f4f4f6] rounded-full w-0 pointer-events-none"></div>
+          </div>
+
+          <!-- Controls Row -->
+          <div class="flex items-center justify-between gap-3">
+            <div class="flex items-center gap-2 sm:gap-3">
+              <button id="vv-play-btn" type="button" title="Play/Pause (Space)" class="p-1.5 rounded-lg text-white hover:bg-white/10">
+                <svg id="vv-play-icon" class="w-5 h-5" fill="currentColor" viewBox="0 0 20 20"><path d="M6.3 2.841A1.5 1.5 0 004 4.11V15.89a1.5 1.5 0 002.3 1.269l9.344-5.89a1.5 1.5 0 000-2.538L6.3 2.84z"/></svg>
+                <svg id="vv-pause-icon" class="hidden w-5 h-5" fill="currentColor" viewBox="0 0 20 20"><path fill-rule="evenodd" d="M18 10a8 8 0 11-16 0 8 8 0 0116 0zM7 8a1 1 0 012 0v4a1 1 0 11-2 0V8zm5-1a1 1 0 00-1 1v4a1 1 0 102 0V8a1 1 0 00-1-1z" clip-rule="evenodd"/></svg>
+              </button>
+              <button id="vv-back10-btn" type="button" title="-10s (Left)" class="px-1.5 py-1 rounded text-xs text-white/80 hover:text-white hover:bg-white/10">-10s</button>
+              <button id="vv-fwd10-btn" type="button" title="+10s (Right)" class="px-1.5 py-1 rounded text-xs text-white/80 hover:text-white hover:bg-white/10">+10s</button>
+
+              <!-- Volume -->
+              <div class="hidden sm:flex items-center gap-1.5">
+                <button id="vv-mute-btn" type="button" title="Mute (M)" class="p-1.5 rounded-lg text-white/80 hover:text-white hover:bg-white/10">
+                  <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M15.536 8.464a5 5 0 010 7.072m2.828-9.9a9 9 0 010 12.728M5.586 15H4a1 1 0 01-1-1v-4a1 1 0 011-1h1.586l4.707-4.707C10.923 3.663 12 4.109 12 5v14c0 .891-1.077 1.337-1.707.707L5.586 15z" />
+                  </svg>
+                </button>
+                <input id="vv-volume" type="range" min="0" max="1" step="0.05" value="1" class="vv-range w-20" />
+              </div>
+
+              <span id="vv-time" class="text-[11px] text-white/75 tabular-nums">0:00 / 0:00</span>
+            </div>
+
+            <div class="flex items-center gap-1.5">
+              <button id="vv-speed-btn" type="button" title="Playback Speed" class="px-2 py-1 rounded text-xs font-medium text-white/85 hover:text-white hover:bg-white/10 tabular-nums">1x</button>
+              <button id="vv-pip-btn" type="button" title="Picture-in-Picture" class="p-1.5 rounded-lg text-white/80 hover:text-white hover:bg-white/10">
+                <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M4 6a2 2 0 012-2h12a2 2 0 012 2v12a2 2 0 01-2 2H6a2 2 0 01-2-2V6zm10 6h4v4h-4v-4z" />
+                </svg>
+              </button>
+              <button id="vv-fs-btn" type="button" title="Fullscreen (F)" class="p-1.5 rounded-lg text-white/80 hover:text-white hover:bg-white/10">
+                <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M4 8V4m0 0h4M4 4l5 5m11-1V4m0 0h-4m4 0l-5 5M4 16v4m0 0h4m-4 0l5-5m11 5l-5-5m5 5v-4m0 4h-4" />
+                </svg>
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- =====================================================================
+       TOAST NOTIFICATION
+  ===================================================================== -->
+  <div
+    id="toast"
+    class="fixed bottom-5 right-5 z-[110] pointer-events-none opacity-0 translate-y-2 transition-all duration-200 bg-[#121216] border border-[#2c2c38] rounded-lg px-3.5 py-2 text-xs font-medium text-[#f4f4f6] flex items-center gap-2"
+  >
+    <span id="toast-dot" class="w-2 h-2 rounded-full bg-emerald-400"></span>
+    <span id="toast-msg">Saved</span>
+  </div>
+
+  <!-- =====================================================================
+       APPLICATION SCRIPT
+  ===================================================================== -->
+  <script>
+    (function () {
+      'use strict';
+
+      const STORAGE_KEY = 'topichub_v2_data';
+      const LEGACY_KEYS = ['topichub_data_v1', 'topicnodes_data_v1'];
+
+      const COLOR_PALETTE = [
+        '#34d399', // emerald
+        '#60a5fa', // blue
+        '#f59e0b', // amber
+        '#f472b6', // pink
+        '#a78bfa', // violet
+        '#22d3ee', // cyan
+        '#fb7185', // rose
+        '#fb923c', // orange
+      ];
+
+      // ===================================================================
+      // APPLICATION STATE
+      // ===================================================================
+      let data = {
+        rootTopics: [], // [{ id, name, color }]
+        topicMeta: {},  // { [topicName]: { rootId: string | null, color: string } }
+        items: [],      // [{ id, topic, title, url, isFavorite, openInPlayer, createdAt }]
+      };
+
+      const ui = {
+        view: 'all-topics',       // 'all-topics' | 'root-view' | 'topic-view' | 'all-items' | 'favorites'
+        activeRootId: null,
+        activeTopic: null,
+        layoutMode: 'list',       // 'list' | 'grid'
+        sidebarSort: 'az',        // 'az' | 'count'
+        sidebarFilter: '',
+        searchQuery: '',
+        // Accordion expansion state (persisted in session)
+        expandedRoots: new Set(),
+        expandedTopics: new Set(),
+        sidebarExpandedRoots: new Set(),
+        sidebarExpandedTopics: new Set(),
+        // Multi-topic selection
+        selectedTopics: new Set(),
+        lastClickedTopic: null,
+        // VideoView state
+        vvCurrentItem: null,
+        vvUseNoCookie: true,
+        vvHideTimer: null,
+        // Bulk open fallback
+        bulkBlockedItems: [],
+        // Move to root targets
+        moveTargetTopics: [],
+      };
+
+      // ===================================================================
+      // UTILITIES
+      // ===================================================================
+      function uid(prefix = 'id') {
+        return `${prefix}_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 6)}`;
+      }
+
+      function escapeHtml(str) {
+        const div = document.createElement('div');
+        div.textContent = str == null ? '' : String(str);
+        return div.innerHTML;
+      }
+
+      function normalizeUrl(raw) {
+        const s = String(raw || '').trim();
+        if (!s) return '';
+        if (/^https?:\/\//i.test(s)) return s;
+        return 'https://' + s;
+      }
+
+      function extractDomain(url) {
+        try {
+          return new URL(url).hostname.replace(/^www\./i, '');
+        } catch {
+          return url;
+        }
+      }
+
+      function pickColorForName(name) {
+        let hash = 0;
+        const s = String(name || '').toLowerCase();
+        for (let i = 0; i < s.length; i++) {
+          hash = s.charCodeAt(i) + ((hash << 5) - hash);
+        }
+        return COLOR_PALETTE[Math.abs(hash) % COLOR_PALETTE.length];
+      }
+
+      // Robust YouTube ID & Start-Time Extractor
+      function extractYouTubeId(url) {
+        try {
+          const u = new URL(normalizeUrl(url));
+          const host = u.hostname.replace(/^www\./i, '').toLowerCase();
+          if (host === 'youtu.be') {
+            const id = u.pathname.split('/').filter(Boolean)[0];
+            return id && id.length === 11 ? id : null;
+          }
+          if (
+            host === 'youtube.com' ||
+            host === 'm.youtube.com' ||
+            host === 'music.youtube.com' ||
+            host === 'youtube-nocookie.com'
+          ) {
+            if (u.pathname === '/watch') {
+              const v = u.searchParams.get('v');
+              return v && v.length === 11 ? v : null;
+            }
+            const parts = u.pathname.split('/').filter(Boolean);
+            if (['shorts', 'live', 'embed', 'v'].includes(parts[0]) && parts[1]) {
+              return parts[1].length === 11 ? parts[1] : null;
+            }
+          }
+        } catch {}
+        return null;
+      }
+
+      function extractYouTubeStart(url) {
+        try {
+          const u = new URL(normalizeUrl(url));
+          const raw = u.searchParams.get('t') || u.searchParams.get('start');
+          if (!raw) return 0;
+          if (/^\d+$/.test(raw)) return parseInt(raw, 10);
+          let total = 0;
+          const h = raw.match(/(\d+)h/i);
+          const m = raw.match(/(\d+)m/i);
+          const s = raw.match(/(\d+)s/i);
+          if (h) total += parseInt(h[1], 10) * 3600;
+          if (m) total += parseInt(m[1], 10) * 60;
+          if (s) total += parseInt(s[1], 10);
+          return total;
+        } catch {
+          return 0;
+        }
+      }
+
+      function extractVimeoId(url) {
+        try {
+          const u = new URL(normalizeUrl(url));
+          const host = u.hostname.replace(/^www\./i, '').toLowerCase();
+          if (host === 'vimeo.com' || host === 'player.vimeo.com') {
+            const m = u.pathname.match(/(\d{6,12})/);
+            return m ? m[1] : null;
+          }
+        } catch {}
+        return null;
+      }
+
+      function isDirectVideoUrl(url) {
+        try {
+          const u = new URL(normalizeUrl(url));
+          return /\.(mp4|webm|ogg|ogv|mov|m4v)(\?.*)?$/i.test(u.pathname);
+        } catch {
+          return false;
+        }
+      }
+
+      function getMediaType(item) {
+        if (extractYouTubeId(item.url)) return 'youtube';
+        if (extractVimeoId(item.url)) return 'vimeo';
+        if (isDirectVideoUrl(item.url) || item.openInPlayer) return 'video';
+        return 'web';
+      }
+
+      function generateFallbackTitle(url, topic) {
+        if (extractYouTubeId(url)) return `${topic} Video`;
+        const domain = extractDomain(url);
+        const site = domain.split('.')[0] || domain;
+        return `${site.charAt(0).toUpperCase() + site.slice(1)} — ${topic}`;
+      }
+
+      // Silent YouTube Title Fetch via noembed.com
+      function fetchYouTubeTitleSilently(item) {
+        const ytId = extractYouTubeId(item.url);
+        if (!ytId) return;
+        const cleanUrl = `https://www.youtube.com/watch?v=${ytId}`;
+        fetch(`https://noembed.com/embed?url=${encodeURIComponent(cleanUrl)}`)
+          .then((res) => (res.ok ? res.json() : null))
+          .then((info) => {
+            if (info && info.title) {
+              const target = data.items.find((i) => i.id === item.id);
+              if (target) {
+                target.title = info.title;
+                saveData();
+                renderAll();
+              }
+            }
+          })
+          .catch(() => {});
+      }
+
+      // Toast
+      let toastTimer = null;
+      function showToast(msg, color = '#34d399') {
+        const el = document.getElementById('toast');
+        document.getElementById('toast-msg').textContent = msg;
+        document.getElementById('toast-dot').style.backgroundColor = color;
+        el.classList.remove('opacity-0', 'translate-y-2');
+        el.classList.add('opacity-100', 'translate-y-0');
+        clearTimeout(toastTimer);
+        toastTimer = setTimeout(() => {
+          el.classList.add('opacity-0', 'translate-y-2');
+          el.classList.remove('opacity-100', 'translate-y-0');
+        }, 2500);
+      }
+
+      function copyText(text, successMsg = 'Copied to clipboard') {
+        const ta = document.createElement('textarea');
+        ta.value = text;
+        ta.style.position = 'fixed';
+        ta.style.opacity = '0';
+        document.body.appendChild(ta);
+        ta.select();
+        try {
+          document.execCommand('copy');
+          showToast(successMsg);
+        } catch {
+          showToast('Copy failed', '#fb7185');
+        }
+        document.body.removeChild(ta);
+      }
+
+      // ===================================================================
+      // DATA PERSISTENCE & MIGRATION
+      // ===================================================================
+      function saveData() {
+        try {
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(data));
+        } catch (err) {
+          console.error('Save failed:', err);
+        }
+      }
+
+      function ensureTopicMeta(topicName, rootId = undefined) {
+        const name = topicName.trim();
+        if (!name) return;
+        if (!data.topicMeta[name]) {
+          data.topicMeta[name] = {
+            rootId: rootId !== undefined ? rootId : null,
+            color: pickColorForName(name),
+          };
+        } else if (rootId !== undefined) {
+          data.topicMeta[name].rootId = rootId;
+        }
+      }
+
+      function findRootByName(name) {
+        const lower = name.trim().toLowerCase();
+        return data.rootTopics.find((r) => r.name.toLowerCase() === lower) || null;
+      }
+
+      function ensureRootByName(name) {
+        const trimmed = name.trim();
+        if (!trimmed) return null;
+        let existing = findRootByName(trimmed);
+        if (existing) return existing;
+        const created = {
+          id: uid('root'),
+          name: trimmed,
+          color: pickColorForName(trimmed),
+        };
+        data.rootTopics.push(created);
+        ui.expandedRoots.add(created.id);
+        ui.sidebarExpandedRoots.add(created.id);
+        return created;
+      }
+
+      function loadData() {
+        try {
+          const raw = localStorage.getItem(STORAGE_KEY);
+          if (raw) {
+            const parsed = JSON.parse(raw);
+            if (parsed && Array.isArray(parsed.items)) {
+              data.rootTopics = Array.isArray(parsed.rootTopics) ? parsed.rootTopics : [];
+              data.topicMeta = parsed.topicMeta && typeof parsed.topicMeta === 'object' ? parsed.topicMeta : {};
+              data.items = parsed.items;
+              data.items.forEach((it) => ensureTopicMeta(it.topic));
+              data.rootTopics.forEach((r) => {
+                ui.expandedRoots.add(r.id);
+                ui.sidebarExpandedRoots.add(r.id);
+              });
+              return;
+            }
+          }
+
+          // Graceful migration from older flat TopicHub / TopicNodes keys
+          for (const key of LEGACY_KEYS) {
+            const legacyRaw = localStorage.getItem(key);
+            if (legacyRaw) {
+              const parsed = JSON.parse(legacyRaw);
+              const list = Array.isArray(parsed.items) ? parsed.items : Array.isArray(parsed.links) ? parsed.links : null;
+              if (list && list.length > 0) {
+                data.rootTopics = [];
+                data.topicMeta = {};
+                data.items = list.map((l) => ({
+                  id: l.id || uid('item'),
+                  topic: String(l.topic || 'General').trim(),
+                  title: String(l.title || 'Saved Link'),
+                  url: normalizeUrl(l.url || 'https://example.com'),
+                  isFavorite: Boolean(l.isFavorite || l.favorite),
+                  openInPlayer: Boolean(l.openInPlayer),
+                  createdAt: l.createdAt || Date.now(),
+                }));
+                data.items.forEach((it) => ensureTopicMeta(it.topic, null));
+                saveData();
+                return;
+              }
+            }
+          }
+        } catch (err) {
+          console.error('Load error:', err);
+        }
+
+        // Default Starter Data
+        const soccerRoot = { id: 'root_soccer', name: 'Soccer', color: '#34d399' };
+        const cookingRoot = { id: 'root_cooking', name: 'Cooking', color: '#f59e0b' };
+        data.rootTopics = [soccerRoot, cookingRoot];
+        data.topicMeta = {
+          Messi: { rootId: soccerRoot.id, color: '#60a5fa' },
+          Neymar: { rootId: soccerRoot.id, color: '#a78bfa' },
+          Tacos: { rootId: cookingRoot.id, color: '#fb923c' },
+        };
+        data.items = [
+          {
+            id: uid('item'),
+            topic: 'Messi',
+            title: 'Lionel Messi — Magical Moments',
+            url: 'https://www.youtube.com/watch?v=DT848Idy-fY',
+            isFavorite: true,
+            openInPlayer: false,
+            createdAt: Date.now() - 30000,
+          },
+          {
+            id: uid('item'),
+            topic: 'Neymar',
+            title: 'Neymar Jr — Best Skills & Goals',
+            url: 'https://www.youtube.com/watch?v=m-zk-eNP-Bo',
+            isFavorite: false,
+            openInPlayer: false,
+            createdAt: Date.now() - 20000,
+          },
+          {
+            id: uid('item'),
+            topic: 'Tacos',
+            title: 'Authentic Street Tacos Recipe',
+            url: 'https://www.youtube.com/watch?v=9xJ2f3m0S4A',
+            isFavorite: false,
+            openInPlayer: false,
+            createdAt: Date.now() - 10000,
+          },
+        ];
+        ui.expandedRoots.add(soccerRoot.id);
+        ui.expandedRoots.add(cookingRoot.id);
+        ui.sidebarExpandedRoots.add(soccerRoot.id);
+        ui.sidebarExpandedRoots.add(cookingRoot.id);
+        saveData();
+      }
+
+      // ===================================================================
+      // DERIVED DATA HELPERS
+      // ===================================================================
+      function getAllTopicNames() {
+        const set = new Set(Object.keys(data.topicMeta));
+        data.items.forEach((i) => set.add(i.topic));
+        return Array.from(set);
+      }
+
+      function getItemsForTopic(topicName) {
+        return data.items.filter((i) => i.topic === topicName);
+      }
+
+      function getTopicsForRoot(rootId) {
+        return getAllTopicNames().filter((t) => {
+          const meta = data.topicMeta[t];
+          return meta && meta.rootId === rootId;
+        });
+      }
+
+      function getUngroupedTopics() {
+        const validRootIds = new Set(data.rootTopics.map((r) => r.id));
+        return getAllTopicNames().filter((t) => {
+          const meta = data.topicMeta[t];
+          return !meta || !meta.rootId || !validRootIds.has(meta.rootId);
+        });
+      }
+
+      function sortTopicNames(names, mode = 'az') {
+        return [...names].sort((a, b) => {
+          if (mode === 'count') {
+            const diff = getItemsForTopic(b).length - getItemsForTopic(a).length;
+            if (diff !== 0) return diff;
+          }
+          return a.localeCompare(b, undefined, { sensitivity: 'base' });
+        });
+      }
+
+      function getVisibleOrderedTopicNames() {
+        const ordered = [];
+        const q = ui.searchQuery.trim().toLowerCase();
+        data.rootTopics.forEach((r) => {
+          const children = sortTopicNames(getTopicsForRoot(r.id), 'az').filter((t) => topicMatchesSearch(t, r.name, q));
+          ordered.push(...children);
+        });
+        const ungrouped = sortTopicNames(getUngroupedTopics(), 'az').filter((t) => topicMatchesSearch(t, '', q));
+        ordered.push(...ungrouped);
+        return ordered;
+      }
+
+      function topicMatchesSearch(topicName, rootName, q) {
+        if (!q) return true;
+        if (topicName.toLowerCase().includes(q)) return true;
+        if (rootName && rootName.toLowerCase().includes(q)) return true;
+        return getItemsForTopic(topicName).some(
+          (it) => it.title.toLowerCase().includes(q) || it.url.toLowerCase().includes(q)
+        );
+      }
+
+      // ===================================================================
+      // RENDERING: SIDEBAR
+      // ===================================================================
+      function renderSidebar() {
+        const allTopics = getAllTopicNames();
+        document.getElementById('nav-count-topics').textContent = allTopics.length;
+        document.getElementById('nav-count-items').textContent = data.items.length;
+        document.getElementById('nav-count-favorites').textContent = data.items.filter((i) => i.isFavorite).length;
+
+        // Primary nav active state
+        document.querySelectorAll('.nav-btn').forEach((btn) => {
+          const active = btn.dataset.nav === ui.view;
+          btn.className = active
+            ? 'nav-btn w-full flex items-center justify-between px-2.5 py-2 rounded-lg text-xs font-semibold bg-[#18181e] text-[#f4f4f6] transition'
+            : 'nav-btn w-full flex items-center justify-between px-2.5 py-2 rounded-lg text-xs font-medium text-[#9494a3] hover:text-[#f4f4f6] hover:bg-[#141419] transition';
+        });
+
+        document.getElementById('sidebar-sort-btn').textContent = ui.sidebarSort === 'az' ? 'A–Z' : 'Count';
+
+        const filter = ui.sidebarFilter.trim().toLowerCase();
+        const treeEl = document.getElementById('sidebar-tree');
+        let html = '';
+
+        // 1. Root Topics Tree
+        data.rootTopics.forEach((root) => {
+          const childTopics = sortTopicNames(getTopicsForRoot(root.id), ui.sidebarSort);
+          const matchingChildren = filter
+            ? childTopics.filter((t) => t.toLowerCase().includes(filter) || root.name.toLowerCase().includes(filter))
+            : childTopics;
+
+          if (filter && !root.name.toLowerCase().includes(filter) && matchingChildren.length === 0) {
+            return;
+          }
+
+          const totalLinks = childTopics.reduce((sum, t) => sum + getItemsForTopic(t).length, 0);
+          const isExpanded = filter ? true : ui.sidebarExpandedRoots.has(root.id);
+          const isActiveRoot = ui.view === 'root-view' && ui.activeRootId === root.id;
+
+          html += `
+            <div class="space-y-0.5">
+              <div class="group flex items-center gap-1 px-1.5 py-1.5 rounded-lg ${isActiveRoot ? 'bg-[#18181e] text-[#f4f4f6]' : 'text-[#c9c9d4] hover:bg-[#141419]'} transition">
+                <button type="button" data-sb-toggle-root="${escapeHtml(root.id)}" class="p-0.5 rounded text-[#9494a3] hover:text-white shrink-0" aria-label="Toggle ${escapeHtml(root.name)}">
+                  <svg class="w-3.5 h-3.5 chevron-icon ${isExpanded ? 'chevron-open' : ''}" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.2">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7" />
+                  </svg>
+                </button>
+                <button type="button" data-sb-open-root="${escapeHtml(root.id)}" class="flex-1 flex items-center gap-2 min-w-0 text-left">
+                  <span class="w-2 h-2 rounded-full shrink-0" style="background-color:${escapeHtml(root.color)}"></span>
+                  <span class="text-xs font-semibold truncate">${escapeHtml(root.name)}</span>
+                </button>
+                <span class="text-[10px] text-[#646473] tabular-nums shrink-0 pr-1">${childTopics.length}/${totalLinks}</span>
+              </div>
+              ${
+                isExpanded
+                  ? `<div class="ml-3.5 pl-2 border-l border-[#1e1e26] space-y-0.5">
+                      ${
+                        matchingChildren.length === 0
+                          ? `<div class="px-2 py-1 text-[11px] text-[#646473] italic">No topics yet</div>`
+                          : matchingChildren.map((t) => renderSidebarTopicRow(t)).join('')
+                      }
+                    </div>`
+                  : ''
+              }
+            </div>
+          `;
+        });
+
+        // 2. Ungrouped Topics
+        const ungrouped = sortTopicNames(getUngroupedTopics(), ui.sidebarSort).filter(
+          (t) => !filter || t.toLowerCase().includes(filter)
+        );
+        if (ungrouped.length > 0) {
+          if (data.rootTopics.length > 0) {
+            html += `<div class="pt-2 pb-1 px-2 text-[10px] font-semibold uppercase tracking-wider text-[#646473]">Ungrouped</div>`;
+          }
+          html += ungrouped.map((t) => renderSidebarTopicRow(t)).join('');
+        }
+
+        if (!html) {
+          html = `<div class="px-2.5 py-4 text-xs text-[#646473] text-center">No matching topics</div>`;
+        }
+
+        treeEl.innerHTML = html;
+
+        // Wire sidebar events
+        treeEl.querySelectorAll('[data-sb-toggle-root]').forEach((btn) => {
+          btn.addEventListener('click', (e) => {
+            e.stopPropagation();
+            const id = btn.dataset.sbToggleRoot;
+            if (ui.sidebarExpandedRoots.has(id)) ui.sidebarExpandedRoots.delete(id);
+            else ui.sidebarExpandedRoots.add(id);
+            renderSidebar();
+          });
+        });
+
+        treeEl.querySelectorAll('[data-sb-open-root]').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            ui.view = 'root-view';
+            ui.activeRootId = btn.dataset.sbOpenRoot;
+            ui.activeTopic = null;
+            closeMobileSidebar();
+            renderAll();
+          });
+        });
+
+        treeEl.querySelectorAll('[data-sb-toggle-topic]').forEach((btn) => {
+          btn.addEventListener('click', (e) => {
+            e.stopPropagation();
+            const topic = btn.dataset.sbToggleTopic;
+            if (ui.sidebarExpandedTopics.has(topic)) ui.sidebarExpandedTopics.delete(topic);
+            else ui.sidebarExpandedTopics.add(topic);
+            renderSidebar();
+          });
+        });
+
+        treeEl.querySelectorAll('[data-sb-open-topic]').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            ui.view = 'topic-view';
+            ui.activeTopic = btn.dataset.sbOpenTopic;
+            closeMobileSidebar();
+            renderAll();
+          });
+        });
+
+        treeEl.querySelectorAll('[data-sb-launch-item]').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            const item = data.items.find((i) => i.id === btn.dataset.sbLaunchItem);
+            if (item) launchItem(item);
+          });
+        });
+      }
+
+      function renderSidebarTopicRow(topicName) {
+        const items = getItemsForTopic(topicName);
+        const meta = data.topicMeta[topicName] || { color: pickColorForName(topicName) };
+        const isExpanded = ui.sidebarExpandedTopics.has(topicName);
+        const isActive = ui.view === 'topic-view' && ui.activeTopic === topicName;
+
+        return `
+          <div>
+            <div class="flex items-center gap-1 px-1.5 py-1 rounded-lg ${isActive ? 'bg-[#18181e] text-[#f4f4f6]' : 'text-[#9494a3] hover:text-[#f4f4f6] hover:bg-[#141419]'} transition">
+              <button type="button" data-sb-toggle-topic="${escapeHtml(topicName)}" class="p-0.5 rounded text-[#646473] hover:text-white shrink-0" aria-label="Pull down ${escapeHtml(topicName)} links">
+                <svg class="w-3 h-3 chevron-icon ${isExpanded ? 'chevron-open' : ''}" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.4">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7" />
+                </svg>
+              </button>
+              <button type="button" data-sb-open-topic="${escapeHtml(topicName)}" class="flex-1 flex items-center gap-2 min-w-0 text-left">
+                <span class="w-1.5 h-1.5 rounded-full shrink-0" style="background-color:${escapeHtml(meta.color)}"></span>
+                <span class="text-xs truncate">${escapeHtml(topicName)}</span>
+              </button>
+              <span class="text-[10px] text-[#646473] tabular-nums pr-1">${items.length}</span>
+            </div>
+            ${
+              isExpanded
+                ? `<div class="ml-4 pl-2 border-l border-[#1e1e26] py-0.5 space-y-0.5">
+                    ${
+                      items.length === 0
+                        ? `<div class="px-1.5 py-0.5 text-[10px] text-[#646473]">No links</div>`
+                        : items
+                            .map(
+                              (it) => `
+                              <button type="button" data-sb-launch-item="${escapeHtml(it.id)}" class="w-full flex items-center gap-1.5 px-1.5 py-1 rounded text-[11px] text-[#9494a3] hover:text-white hover:bg-[#18181e] text-left truncate transition" title="${escapeHtml(it.title)}">
+                                <span class="w-1 h-1 rounded-full bg-[#646473] shrink-0"></span>
+                                <span class="truncate">${escapeHtml(it.title)}</span>
+                              </button>
+                            `
+                            )
+                            .join('')
+                    }
+                  </div>`
+                : ''
+            }
+          </div>
+        `;
+      }
+
+      // ===================================================================
+      // RENDERING: MAIN VIEWS
+      // ===================================================================
+      function renderMain() {
+        const container = document.getElementById('main-content');
+        if (ui.view === 'all-topics') {
+          renderAllTopicsView(container);
+        } else if (ui.view === 'root-view') {
+          renderRootTopicView(container);
+        } else if (ui.view === 'topic-view') {
+          renderSingleTopicView(container);
+        } else if (ui.view === 'all-items') {
+          renderItemsGridView(container, 'All Items', data.items);
+        } else if (ui.view === 'favorites') {
+          renderItemsGridView(container, 'Favorites', data.items.filter((i) => i.isFavorite));
+        }
+        renderBulkBar();
+      }
+
+      function renderAllTopicsView(container) {
+        const q = ui.searchQuery.trim().toLowerCase();
+        const visibleTopics = getVisibleOrderedTopicNames();
+        const allSelected = visibleTopics.length > 0 && visibleTopics.every((t) => ui.selectedTopics.has(t));
+        const someSelected = visibleTopics.some((t) => ui.selectedTopics.has(t)) && !allSelected;
+
+        const allExpanded =
+          data.rootTopics.every((r) => ui.expandedRoots.has(r.id)) &&
+          visibleTopics.every((t) => ui.expandedTopics.has(t));
+
+        let html = `
+          <!-- Header & Sub-Toolbar -->
+          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-5">
+            <div>
+              <h1 class="text-lg font-semibold tracking-tight text-[#f4f4f6]">All Topics</h1>
+              <p class="text-xs text-[#9494a3] mt-0.5">${data.rootTopics.length} root topics · ${getAllTopicNames().length} topics · ${data.items.length} links</p>
+            </div>
+            <div class="flex flex-wrap items-center gap-2">
+              <label class="inline-flex items-center gap-2 px-2.5 py-1.5 rounded-lg bg-[#121216] border border-[#1e1e26] text-xs text-[#9494a3] hover:text-[#f4f4f6] cursor-pointer select-none">
+                <input id="select-all-topics-cb" type="checkbox" class="th-checkbox" ${allSelected ? 'checked' : ''} />
+                <span>Select All</span>
+              </label>
+
+              <button id="toolbar-add-root-btn" type="button" class="px-2.5 py-1.5 rounded-lg text-xs font-medium bg-[#121216] hover:bg-[#18181e] text-[#f4f4f6] border border-[#1e1e26] transition">
+                + Root Topic
+              </button>
+
+              ${
+                ui.layoutMode === 'list'
+                  ? `<button id="expand-collapse-all-btn" type="button" class="px-2.5 py-1.5 rounded-lg text-xs font-medium bg-[#121216] hover:bg-[#18181e] text-[#9494a3] hover:text-[#f4f4f6] border border-[#1e1e26] transition">
+                      ${allExpanded ? 'Collapse All' : 'Expand All'}
+                    </button>`
+                  : ''
+              }
+
+              <div class="inline-flex items-center bg-[#121216] border border-[#1e1e26] rounded-lg p-0.5">
+                <button id="mode-list-btn" type="button" class="px-2.5 py-1 rounded-md text-xs font-medium transition ${ui.layoutMode === 'list' ? 'bg-[#1e1e26] text-[#f4f4f6]' : 'text-[#9494a3] hover:text-white'}">List</button>
+                <button id="mode-grid-btn" type="button" class="px-2.5 py-1 rounded-md text-xs font-medium transition ${ui.layoutMode === 'grid' ? 'bg-[#1e1e26] text-[#f4f4f6]' : 'text-[#9494a3] hover:text-white'}">Grid</button>
+              </div>
+            </div>
+          </div>
+        `;
+
+        if (data.rootTopics.length === 0 && getUngroupedTopics().length === 0) {
+          html += `
+            <div class="rounded-xl border border-dashed border-[#262632] bg-[#0d0d10] p-12 text-center">
+              <p class="text-sm font-medium text-[#f4f4f6]">No topics yet</p>
+              <p class="text-xs text-[#9494a3] mt-1">Create a Root Topic or click Add / Paste List to start organizing links.</p>
+            </div>
+          `;
+          container.innerHTML = html;
+          wireAllTopicsToolbar(visibleTopics, someSelected);
+          return;
+        }
+
+        if (ui.layoutMode === 'list') {
+          html += `<div class="space-y-3">`;
+
+          // 1. Root Topic Accordions
+          data.rootTopics.forEach((root) => {
+            const allChildren = sortTopicNames(getTopicsForRoot(root.id), 'az');
+            const filteredChildren = allChildren.filter((t) => topicMatchesSearch(t, root.name, q));
+            if (q && !root.name.toLowerCase().includes(q) && filteredChildren.length === 0) return;
+
+            const totalLinks = allChildren.reduce((s, t) => s + getItemsForTopic(t).length, 0);
+            const isRootExpanded = q ? true : ui.expandedRoots.has(root.id);
+            const allChildrenSelected = allChildren.length > 0 && allChildren.every((t) => ui.selectedTopics.has(t));
+            const someChildrenSelected = allChildren.some((t) => ui.selectedTopics.has(t)) && !allChildrenSelected;
+
+            html += `
+              <div class="rounded-xl bg-[#121216] border ${allChildrenSelected ? 'border-[#6b6b7d]' : 'border-[#1e1e26]'} overflow-hidden">
+                <!-- Root Topic Row -->
+                <div class="px-3.5 py-3 flex items-center justify-between gap-3 hover:bg-[#18181e] transition cursor-pointer" data-root-row-toggle="${escapeHtml(root.id)}">
+                  <div class="flex items-center gap-2.5 min-w-0">
+                    <input
+                      type="checkbox"
+                      class="th-checkbox"
+                      data-root-checkbox="${escapeHtml(root.id)}"
+                      ${allChildrenSelected ? 'checked' : ''}
+                      data-indeterminate="${someChildrenSelected ? 'true' : 'false'}"
+                    />
+                    <button type="button" data-root-chevron="${escapeHtml(root.id)}" class="p-1 rounded text-[#9494a3] hover:text-white shrink-0" aria-label="Expand root topic">
+                      <svg class="w-4 h-4 chevron-icon ${isRootExpanded ? 'chevron-open' : ''}" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7" />
+                      </svg>
+                    </button>
+                    <svg class="w-4 h-4 text-[#9494a3] shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8">
+                      <path stroke-linecap="round" stroke-linejoin="round" d="M3 7v10a2 2 0 002 2h14a2 2 0 002-2V9a2 2 0 00-2-2h-6l-2-2H5a2 2 0 00-2 2z" />
+                    </svg>
+                    <span class="w-2.5 h-2.5 rounded-full shrink-0" style="background-color:${escapeHtml(root.color)}"></span>
+                    <button type="button" data-open-root-view="${escapeHtml(root.id)}" class="text-sm font-semibold text-[#f4f4f6] hover:underline truncate text-left">
+                      ${escapeHtml(root.name)}
+                    </button>
+                    <span class="hidden sm:inline-block text-[10px] font-semibold uppercase tracking-wider px-1.5 py-0.5 rounded bg-[#18181e] text-[#9494a3] border border-[#262632]">ROOT</span>
+                    <span class="text-xs text-[#9494a3] tabular-nums shrink-0">${allChildren.length} ${allChildren.length === 1 ? 'topic' : 'topics'} · ${totalLinks} ${totalLinks === 1 ? 'link' : 'links'}</span>
+                  </div>
+
+                  <div class="flex items-center gap-1 shrink-0" data-stop-prop="true">
+                    <button type="button" data-add-topic-to-root="${escapeHtml(root.id)}" title="Add topic to ${escapeHtml(root.name)}" class="px-2 py-1 rounded-md text-[11px] font-medium text-[#9494a3] hover:text-white hover:bg-[#23232c] transition">
+                      + Topic
+                    </button>
+                    <button type="button" data-edit-root="${escapeHtml(root.id)}" title="Rename / Edit Root" class="p-1.5 rounded-md text-[#9494a3] hover:text-white hover:bg-[#23232c] transition">
+                      <svg class="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M15.232 5.232l3.536 3.536m-2.036-5.036a2.5 2.5 0 113.536 3.536L6.5 21.036H3v-3.572L16.732 3.732z" />
+                      </svg>
+                    </button>
+                    <button type="button" data-delete-root="${escapeHtml(root.id)}" title="Delete Root Topic" class="p-1.5 rounded-md text-[#9494a3] hover:text-rose-400 hover:bg-rose-500/10 transition">
+                      <svg class="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
+                      </svg>
+                    </button>
+                  </div>
+                </div>
+
+                <!-- Child Topics (Indented with vertical guide line) -->
+                ${
+                  isRootExpanded
+                    ? `<div class="border-t border-[#1e1e26] bg-[#0d0d10]/60 pl-5 sm:pl-8 pr-3 py-2">
+                        <div class="border-l border-[#262632] pl-3 space-y-2">
+                          ${
+                            filteredChildren.length === 0
+                              ? `<div class="py-3 px-2 text-xs text-[#646473] flex items-center justify-between">
+                                  <span>No topics inside ${escapeHtml(root.name)} yet.</span>
+                                  <button type="button" data-add-topic-to-root="${escapeHtml(root.id)}" class="text-xs text-[#f4f4f6] hover:underline">+ Add first topic</button>
+                                </div>`
+                              : filteredChildren.map((t) => buildTopicAccordionRowHtml(t, q)).join('')
+                          }
+                        </div>
+                      </div>`
+                    : ''
+                }
+              </div>
+            `;
+          });
+
+          // 2. Ungrouped Topics
+          const ungrouped = sortTopicNames(getUngroupedTopics(), 'az').filter((t) => topicMatchesSearch(t, '', q));
+          if (ungrouped.length > 0) {
+            html += `
+              <div class="pt-2 space-y-2">
+                <div class="text-[11px] font-semibold uppercase tracking-wider text-[#646473] px-1">Ungrouped Topics</div>
+                ${ungrouped.map((t) => buildTopicAccordionRowHtml(t, q)).join('')}
+              </div>
+            `;
+          }
+
+          html += `</div>`;
+        } else {
+          // GRID VIEW
+          html += `<div class="space-y-6">`;
+          data.rootTopics.forEach((root) => {
+            const children = sortTopicNames(getTopicsForRoot(root.id), 'az').filter((t) =>
+              topicMatchesSearch(t, root.name, q)
+            );
+            if (q && !root.name.toLowerCase().includes(q) && children.length === 0) return;
+
+            html += `
+              <section class="space-y-3">
+                <div class="flex items-center justify-between gap-2 pb-1 border-b border-[#1e1e26]">
+                  <div class="flex items-center gap-2">
+                    <span class="w-2.5 h-2.5 rounded-full" style="background-color:${escapeHtml(root.color)}"></span>
+                    <button type="button" data-open-root-view="${escapeHtml(root.id)}" class="text-sm font-semibold text-[#f4f4f6] hover:underline">${escapeHtml(root.name)}</button>
+                    <span class="text-[10px] font-semibold uppercase px-1.5 py-0.5 rounded bg-[#121216] text-[#9494a3] border border-[#1e1e26]">ROOT</span>
+                  </div>
+                  <div class="flex items-center gap-1">
+                    <button type="button" data-add-topic-to-root="${escapeHtml(root.id)}" class="px-2 py-1 rounded text-xs text-[#9494a3] hover:text-white hover:bg-[#18181e]">+ Topic</button>
+                    <button type="button" data-edit-root="${escapeHtml(root.id)}" class="px-2 py-1 rounded text-xs text-[#9494a3] hover:text-white hover:bg-[#18181e]">Edit</button>
+                    <button type="button" data-delete-root="${escapeHtml(root.id)}" class="px-2 py-1 rounded text-xs text-[#9494a3] hover:text-rose-400 hover:bg-rose-500/10">Delete</button>
+                  </div>
+                </div>
+                <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
+                  ${
+                    children.length === 0
+                      ? `<div class="col-span-full text-xs text-[#646473] py-4">No topics in this root yet.</div>`
+                      : children.map((t) => buildTopicGridCardHtml(t)).join('')
+                  }
+                </div>
+              </section>
+            `;
+          });
+
+          const ungrouped = sortTopicNames(getUngroupedTopics(), 'az').filter((t) => topicMatchesSearch(t, '', q));
+          if (ungrouped.length > 0) {
+            html += `
+              <section class="space-y-3">
+                <div class="text-[11px] font-semibold uppercase tracking-wider text-[#646473] pb-1 border-b border-[#1e1e26]">Ungrouped Topics</div>
+                <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
+                  ${ungrouped.map((t) => buildTopicGridCardHtml(t)).join('')}
+                </div>
+              </section>
+            `;
+          }
+          html += `</div>`;
+        }
+
+        container.innerHTML = html;
+        wireAllTopicsToolbar(visibleTopics, someSelected);
+        wireTopicAndRootInteractions(container, visibleTopics);
+      }
+
+      function buildTopicAccordionRowHtml(topicName, q = '') {
+        const meta = data.topicMeta[topicName] || { color: pickColorForName(topicName) };
+        const items = getItemsForTopic(topicName);
+        const isExpanded = q ? true : ui.expandedTopics.has(topicName);
+        const isSelected = ui.selectedTopics.has(topicName);
+
+        return `
+          <div class="rounded-lg bg-[#121216] border ${isSelected ? 'border-[#7c7c91]' : 'border-[#1e1e26]'} overflow-hidden">
+            <div class="px-3 py-2.5 flex items-center justify-between gap-2 hover:bg-[#18181e] transition cursor-pointer" data-topic-row-toggle="${escapeHtml(topicName)}">
+              <div class="flex items-center gap-2.5 min-w-0">
+                <input type="checkbox" class="th-checkbox" data-topic-checkbox="${escapeHtml(topicName)}" ${isSelected ? 'checked' : ''} />
+                <button type="button" data-topic-chevron="${escapeHtml(topicName)}" class="p-0.5 rounded text-[#9494a3] hover:text-white shrink-0" aria-label="Pull down links">
+                  <svg class="w-4 h-4 chevron-icon ${isExpanded ? 'chevron-open' : ''}" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7" />
+                  </svg>
+                </button>
+                <span class="w-2 h-2 rounded-full shrink-0" style="background-color:${escapeHtml(meta.color)}"></span>
+                <span class="text-xs sm:text-sm font-medium text-[#f4f4f6] truncate">${escapeHtml(topicName)}</span>
+                <span class="text-[11px] text-[#9494a3] tabular-nums shrink-0">${items.length} ${items.length === 1 ? 'link' : 'links'}</span>
+              </div>
+
+              <div class="flex items-center gap-0.5 shrink-0" data-stop-prop="true">
+                <button type="button" data-open-topic-view="${escapeHtml(topicName)}" title="Open Topic View" class="px-2 py-1 rounded text-[11px] text-[#9494a3] hover:text-white hover:bg-[#23232c] transition">Open</button>
+                <button type="button" data-move-topic="${escapeHtml(topicName)}" title="Move to Root" class="p-1.5 rounded text-[#9494a3] hover:text-white hover:bg-[#23232c] transition">
+                  <svg class="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M3 7v10a2 2 0 002 2h14a2 2 0 002-2V9a2 2 0 00-2-2h-6l-2-2H5a2 2 0 00-2 2z" />
+                  </svg>
+                </button>
+                <button type="button" data-rename-topic="${escapeHtml(topicName)}" title="Rename Topic" class="p-1.5 rounded text-[#9494a3] hover:text-white hover:bg-[#23232c] transition">
+                  <svg class="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M15.232 5.232l3.536 3.536m-2.036-5.036a2.5 2.5 0 113.536 3.536L6.5 21.036H3v-3.572L16.732 3.732z" />
+                  </svg>
+                </button>
+                <button type="button" data-delete-topic="${escapeHtml(topicName)}" title="Delete Topic" class="p-1.5 rounded text-[#9494a3] hover:text-rose-400 hover:bg-rose-500/10 transition">
+                  <svg class="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
+                  </svg>
+                </button>
+              </div>
+            </div>
+
+            ${
+              isExpanded
+                ? `<div class="border-t border-[#1e1e26] bg-[#08080a]/70 divide-y divide-[#1a1a22]">
+                    ${items.map((it) => buildInlineLinkRowHtml(it)).join('')}
+                    <div class="px-3.5 py-2">
+                      <button type="button" data-add-link-to-topic="${escapeHtml(topicName)}" class="text-xs text-[#9494a3] hover:text-[#f4f4f6] transition flex items-center gap-1.5">
+                        <svg class="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.2">
+                          <path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m8-8H4" />
+                        </svg>
+                        <span>Add link to ${escapeHtml(topicName)}</span>
+                      </button>
+                    </div>
+                  </div>`
+                : ''
+            }
+          </div>
+        `;
+      }
+
+      function buildInlineLinkRowHtml(item) {
+        const media = getMediaType(item);
+        const ytId = extractYouTubeId(item.url);
+        const domain = extractDomain(item.url);
+        const thumb = ytId
+          ? `https://img.youtube.com/vi/${encodeURIComponent(ytId)}/default.jpg`
+          : `https://www.google.com/s2/favicons?domain=${encodeURIComponent(domain)}&sz=32`;
+        const badgeLabel = media === 'youtube' ? 'YouTube' : media === 'vimeo' || media === 'video' ? 'Video' : 'Web';
+
+        return `
+          <div class="group px-3.5 py-2 flex items-center justify-between gap-3 hover:bg-[#141419] transition">
+            <button type="button" data-launch-item="${escapeHtml(item.id)}" class="flex items-center gap-3 min-w-0 flex-1 text-left">
+              ${
+                ytId
+                  ? `<img src="${thumb}" alt="" class="w-11 h-7 rounded object-cover bg-[#18181e] shrink-0" onerror="this.style.display='none'" />`
+                  : `<div class="w-7 h-7 rounded bg-[#18181e] border border-[#262632] flex items-center justify-center shrink-0"><img src="${thumb}" alt="" class="w-4 h-4 object-contain" onerror="this.style.display='none'" /></div>`
+              }
+              <div class="min-w-0 flex-1">
+                <div class="flex items-center gap-2">
+                  <span class="text-xs font-medium text-[#f4f4f6] truncate">${escapeHtml(item.title)}</span>
+                  <span class="text-[10px] px-1.5 py-0.2 rounded bg-[#18181e] text-[#9494a3] border border-[#262632] shrink-0">${badgeLabel}</span>
+                </div>
+                <div class="text-[11px] text-[#646473] truncate">${escapeHtml(domain)}</div>
+              </div>
+            </button>
+
+            <div class="flex items-center gap-0.5 shrink-0">
+              <button type="button" data-launch-item="${escapeHtml(item.id)}" class="px-2 py-1 rounded text-[11px] font-medium bg-[#18181e] hover:bg-[#23232c] text-[#f4f4f6] transition mr-1">
+                ${media === 'web' ? 'Open' : 'Play'}
+              </button>
+              <button type="button" data-fav-item="${escapeHtml(item.id)}" title="Favorite" class="p-1.5 rounded hover:bg-[#18181e] ${item.isFavorite ? 'text-amber-400' : 'text-[#646473] hover:text-white'}">
+                <svg class="w-3.5 h-3.5" fill="${item.isFavorite ? 'currentColor' : 'none'}" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M11.049 2.927c.3-.921 1.603-.921 1.902 0l1.519 4.674a1 1 0 00.95.69h4.915c.969 0 1.371 1.24.588 1.81l-3.976 2.888a1 1 0 00-.363 1.118l1.518 4.674c.3.922-.755 1.688-1.538 1.118l-3.976-2.888a1 1 0 00-1.176 0l-3.976 2.888c-.783.57-1.838-.197-1.538-1.118l1.518-4.674a1 1 0 00-.363-1.118l-3.976-2.888c-.784-.57-.38-1.81.588-1.81h4.914a1 1 0 00.951-.69l1.519-4.674z" />
+                </svg>
+              </button>
+              <button type="button" data-copy-item="${escapeHtml(item.id)}" title="Copy URL" class="p-1.5 rounded text-[#646473] hover:text-white hover:bg-[#18181e]">
+                <svg class="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2m-6 12h8a2 2 0 002-2v-8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z" />
+                </svg>
+              </button>
+              <button type="button" data-edit-item="${escapeHtml(item.id)}" title="Edit" class="p-1.5 rounded text-[#646473] hover:text-white hover:bg-[#18181e]">
+                <svg class="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M15.232 5.232l3.536 3.536m-2.036-5.036a2.5 2.5 0 113.536 3.536L6.5 21.036H3v-3.572L16.732 3.732z" />
+                </svg>
+              </button>
+              <button type="button" data-delete-item="${escapeHtml(item.id)}" title="Delete" class="p-1.5 rounded text-[#646473] hover:text-rose-400 hover:bg-rose-500/10">
+                <svg class="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
+                </svg>
+              </button>
+            </div>
+          </div>
+        `;
+      }
+
+      function buildTopicGridCardHtml(topicName) {
+        const meta = data.topicMeta[topicName] || { color: pickColorForName(topicName) };
+        const items = getItemsForTopic(topicName);
+        const isSelected = ui.selectedTopics.has(topicName);
+        const preview = items.slice(0, 3);
+
+        return `
+          <div class="rounded-xl bg-[#121216] border ${isSelected ? 'border-[#7c7c91]' : 'border-[#1e1e26]'} p-4 flex flex-col justify-between gap-3 hover:border-[#2e2e3a] transition">
+            <div class="space-y-2.5">
+              <div class="flex items-center justify-between gap-2">
+                <div class="flex items-center gap-2 min-w-0">
+                  <input type="checkbox" class="th-checkbox" data-topic-checkbox="${escapeHtml(topicName)}" ${isSelected ? 'checked' : ''} />
+                  <span class="w-2 h-2 rounded-full shrink-0" style="background-color:${escapeHtml(meta.color)}"></span>
+                  <button type="button" data-open-topic-view="${escapeHtml(topicName)}" class="text-sm font-semibold text-[#f4f4f6] hover:underline truncate text-left">${escapeHtml(topicName)}</button>
+                </div>
+                <span class="text-[11px] text-[#9494a3] tabular-nums shrink-0">${items.length}</span>
+              </div>
+
+              <div class="space-y-1">
+                ${
+                  preview.length === 0
+                    ? `<p class="text-xs text-[#646473]">No links yet</p>`
+                    : preview
+                        .map(
+                          (it) => `
+                          <button type="button" data-launch-item="${escapeHtml(it.id)}" class="w-full text-left text-xs text-[#9494a3] hover:text-[#f4f4f6] truncate block py-0.5">
+                            • ${escapeHtml(it.title)}
+                          </button>
+                        `
+                        )
+                        .join('')
+                }
+              </div>
+            </div>
+
+            <div class="flex items-center justify-between pt-2 border-t border-[#1e1e26]">
+              <button type="button" data-open-topic-view="${escapeHtml(topicName)}" class="text-xs font-medium text-[#f4f4f6] hover:underline">Open Topic</button>
+              <div class="flex items-center gap-1">
+                <button type="button" data-move-topic="${escapeHtml(topicName)}" title="Move to Root" class="p-1 rounded text-[#9494a3] hover:text-white hover:bg-[#18181e]">
+                  <svg class="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M3 7v10a2 2 0 002 2h14a2 2 0 002-2V9a2 2 0 00-2-2h-6l-2-2H5a2 2 0 00-2 2z"/></svg>
+                </button>
+                <button type="button" data-rename-topic="${escapeHtml(topicName)}" title="Rename" class="p-1 rounded text-[#9494a3] hover:text-white hover:bg-[#18181e]">
+                  <svg class="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M15.232 5.232l3.536 3.536m-2.036-5.036a2.5 2.5 0 113.536 3.536L6.5 21.036H3v-3.572L16.732 3.732z"/></svg>
+                </button>
+                <button type="button" data-delete-topic="${escapeHtml(topicName)}" title="Delete" class="p-1 rounded text-[#9494a3] hover:text-rose-400 hover:bg-rose-500/10">
+                  <svg class="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"/></svg>
+                </button>
+              </div>
+            </div>
+          </div>
+        `;
+      }
+
+      function renderRootTopicView(container) {
+        const root = data.rootTopics.find((r) => r.id === ui.activeRootId);
+        if (!root) {
+          ui.view = 'all-topics';
+          renderAllTopicsView(container);
+          return;
+        }
+
+        const q = ui.searchQuery.trim().toLowerCase();
+        const childTopics = sortTopicNames(getTopicsForRoot(root.id), 'az').filter((t) =>
+          topicMatchesSearch(t, root.name, q)
+        );
+        const allItemsInRoot = childTopics.flatMap((t) => getItemsForTopic(t));
+
+        let html = `
+          <div class="space-y-5">
+            <!-- Breadcrumb -->
+            <div class="flex items-center gap-2 text-xs text-[#9494a3]">
+              <button type="button" id="bc-all-topics" class="hover:text-[#f4f4f6]">All Topics</button>
+              <span>/</span>
+              <span class="text-[#f4f4f6] font-medium">${escapeHtml(root.name)}</span>
+            </div>
+
+            <!-- Root Header -->
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-4 border-b border-[#1e1e26]">
+              <div class="flex items-center gap-3">
+                <span class="w-3.5 h-3.5 rounded-full" style="background-color:${escapeHtml(root.color)}"></span>
+                <div>
+                  <h1 class="text-lg font-semibold text-[#f4f4f6]">${escapeHtml(root.name)}</h1>
+                  <p class="text-xs text-[#9494a3]">${childTopics.length} ${childTopics.length === 1 ? 'topic' : 'topics'} · ${allItemsInRoot.length} ${allItemsInRoot.length === 1 ? 'link' : 'links'}</p>
+                </div>
+              </div>
+              <div class="flex flex-wrap items-center gap-2">
+                <button type="button" data-add-topic-to-root="${escapeHtml(root.id)}" class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-[#f4f4f6] hover:bg-white text-[#08080a] transition">
+                  + Add Topic
+                </button>
+                ${
+                  allItemsInRoot.length > 0
+                    ? `<button type="button" id="root-open-all-btn" class="px-3 py-1.5 rounded-lg text-xs font-medium bg-[#121216] hover:bg-[#18181e] text-[#f4f4f6] border border-[#1e1e26] transition">
+                        Open All Links (${allItemsInRoot.length})
+                      </button>`
+                    : ''
+                }
+                <button type="button" data-edit-root="${escapeHtml(root.id)}" class="px-2.5 py-1.5 rounded-lg text-xs font-medium bg-[#121216] hover:bg-[#18181e] text-[#9494a3] hover:text-white border border-[#1e1e26] transition">Edit</button>
+                <button type="button" data-delete-root="${escapeHtml(root.id)}" class="px-2.5 py-1.5 rounded-lg text-xs font-medium bg-[#121216] hover:bg-rose-500/10 text-[#9494a3] hover:text-rose-400 border border-[#1e1e26] transition">Delete</button>
+              </div>
+            </div>
+
+            <!-- Child Topics -->
+            <div class="space-y-2.5">
+              ${
+                childTopics.length === 0
+                  ? `<div class="rounded-xl border border-dashed border-[#262632] bg-[#0d0d10] p-10 text-center text-xs text-[#9494a3]">No topics inside ${escapeHtml(root.name)} yet.</div>`
+                  : childTopics.map((t) => buildTopicAccordionRowHtml(t, q)).join('')
+              }
+            </div>
+          </div>
+        `;
+
+        container.innerHTML = html;
+        document.getElementById('bc-all-topics').addEventListener('click', () => {
+          ui.view = 'all-topics';
+          renderAll();
+        });
+        const openAllBtn = document.getElementById('root-open-all-btn');
+        if (openAllBtn) {
+          openAllBtn.addEventListener('click', () => bulkOpenItems(allItemsInRoot));
+        }
+        wireTopicAndRootInteractions(container, childTopics);
+      }
+
+      function renderSingleTopicView(container) {
+        const topic = ui.activeTopic;
+        if (!topic) {
+          ui.view = 'all-topics';
+          renderAllTopicsView(container);
+          return;
+        }
+        const meta = data.topicMeta[topic] || { rootId: null, color: pickColorForName(topic) };
+        const parentRoot = meta.rootId ? data.rootTopics.find((r) => r.id === meta.rootId) : null;
+        const q = ui.searchQuery.trim().toLowerCase();
+        const items = getItemsForTopic(topic).filter(
+          (i) => !q || i.title.toLowerCase().includes(q) || i.url.toLowerCase().includes(q)
+        );
+
+        let html = `
+          <div class="space-y-5">
+            <!-- Breadcrumb -->
+            <div class="flex items-center gap-2 text-xs text-[#9494a3]">
+              <button type="button" id="bc-all-topics" class="hover:text-[#f4f4f6]">All Topics</button>
+              ${
+                parentRoot
+                  ? `<span>/</span><button type="button" id="bc-parent-root" class="hover:text-[#f4f4f6]">${escapeHtml(parentRoot.name)}</button>`
+                  : ''
+              }
+              <span>/</span>
+              <span class="text-[#f4f4f6] font-medium">${escapeHtml(topic)}</span>
+            </div>
+
+            <!-- Topic Header -->
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-4 border-b border-[#1e1e26]">
+              <div class="flex items-center gap-2.5">
+                <span class="w-3 h-3 rounded-full" style="background-color:${escapeHtml(meta.color)}"></span>
+                <h1 class="text-lg font-semibold text-[#f4f4f6]">${escapeHtml(topic)}</h1>
+                <span class="text-xs text-[#9494a3]">${items.length} ${items.length === 1 ? 'link' : 'links'}</span>
+              </div>
+              <div class="flex flex-wrap items-center gap-2">
+                <button type="button" data-add-link-to-topic="${escapeHtml(topic)}" class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-[#f4f4f6] hover:bg-white text-[#08080a] transition">+ Add Link</button>
+                <button type="button" data-move-topic="${escapeHtml(topic)}" class="px-2.5 py-1.5 rounded-lg text-xs font-medium bg-[#121216] hover:bg-[#18181e] text-[#9494a3] hover:text-white border border-[#1e1e26]">Move to Root</button>
+                <button type="button" data-rename-topic="${escapeHtml(topic)}" class="px-2.5 py-1.5 rounded-lg text-xs font-medium bg-[#121216] hover:bg-[#18181e] text-[#9494a3] hover:text-white border border-[#1e1e26]">Rename</button>
+              </div>
+            </div>
+
+            ${buildCardsGridHtml(items)}
+          </div>
+        `;
+
+        container.innerHTML = html;
+        document.getElementById('bc-all-topics').addEventListener('click', () => {
+          ui.view = 'all-topics';
+          renderAll();
+        });
+        const parentBtn = document.getElementById('bc-parent-root');
+        if (parentBtn && parentRoot) {
+          parentBtn.addEventListener('click', () => {
+            ui.view = 'root-view';
+            ui.activeRootId = parentRoot.id;
+            renderAll();
+          });
+        }
+        wireTopicAndRootInteractions(container, [topic]);
+      }
+
+      function renderItemsGridView(container, title, list) {
+        const q = ui.searchQuery.trim().toLowerCase();
+        const filtered = list.filter(
+          (i) =>
+            !q ||
+            i.title.toLowerCase().includes(q) ||
+            i.topic.toLowerCase().includes(q) ||
+            i.url.toLowerCase().includes(q)
+        );
+        container.innerHTML = `
+          <div class="space-y-5">
+            <div class="pb-3 border-b border-[#1e1e26]">
+              <h1 class="text-lg font-semibold text-[#f4f4f6]">${escapeHtml(title)}</h1>
+              <p class="text-xs text-[#9494a3] mt-0.5">${filtered.length} ${filtered.length === 1 ? 'item' : 'items'}</p>
+            </div>
+            ${buildCardsGridHtml(filtered)}
+          </div>
+        `;
+        wireTopicAndRootInteractions(container, []);
+      }
+
+      function buildCardsGridHtml(items) {
+        if (items.length === 0) {
+          return `<div class="rounded-xl border border-dashed border-[#262632] bg-[#0d0d10] p-12 text-center text-xs text-[#9494a3]">No links found.</div>`;
+        }
+        return `
+          <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+            ${items.map((it) => buildItemCardHtml(it)).join('')}
+          </div>
+        `;
+      }
+
+      function buildItemCardHtml(item) {
+        const media = getMediaType(item);
+        const ytId = extractYouTubeId(item.url);
+        const domain = extractDomain(item.url);
+        const favicon = `https://www.google.com/s2/favicons?domain=${encodeURIComponent(domain)}&sz=64`;
+
+        const actions = `
+          <div class="flex items-center gap-0.5">
+            <button type="button" data-fav-item="${escapeHtml(item.id)}" title="Favorite" class="p-1.5 rounded hover:bg-[#18181e] ${item.isFavorite ? 'text-amber-400' : 'text-[#646473] hover:text-white'}">
+              <svg class="w-3.5 h-3.5" fill="${item.isFavorite ? 'currentColor' : 'none'}" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M11.049 2.927c.3-.921 1.603-.921 1.902 0l1.519 4.674a1 1 0 00.95.69h4.915c.969 0 1.371 1.24.588 1.81l-3.976 2.888a1 1 0 00-.363 1.118l1.518 4.674c.3.922-.755 1.688-1.538 1.118l-3.976-2.888a1 1 0 00-1.176 0l-3.976 2.888c-.783.57-1.838-.197-1.538-1.118l1.518-4.674a1 1 0 00-.363-1.118l-3.976-2.888c-.784-.57-.38-1.81.588-1.81h4.914a1 1 0 00.951-.69l1.519-4.674z"/></svg>
+            </button>
+            <button type="button" data-copy-item="${escapeHtml(item.id)}" title="Copy URL" class="p-1.5 rounded text-[#646473] hover:text-white hover:bg-[#18181e]">
+              <svg class="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2m-6 12h8a2 2 0 002-2v-8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z"/></svg>
+            </button>
+            <button type="button" data-edit-item="${escapeHtml(item.id)}" title="Edit" class="p-1.5 rounded text-[#646473] hover:text-white hover:bg-[#18181e]">
+              <svg class="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M15.232 5.232l3.536 3.536m-2.036-5.036a2.5 2.5 0 113.536 3.536L6.5 21.036H3v-3.572L16.732 3.732z"/></svg>
+            </button>
+            <button type="button" data-delete-item="${escapeHtml(item.id)}" title="Delete" class="p-1.5 rounded text-[#646473] hover:text-rose-400 hover:bg-rose-500/10">
+              <svg class="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"/></svg>
+            </button>
+          </div>
+        `;
+
+        if (ytId) {
+          const thumb = `https://img.youtube.com/vi/${encodeURIComponent(ytId)}/hqdefault.jpg`;
+          return `
+            <article class="group rounded-xl bg-[#121216] border border-[#1e1e26] hover:border-[#2e2e3a] overflow-hidden flex flex-col transition">
+              <button type="button" data-launch-item="${escapeHtml(item.id)}" class="relative aspect-video w-full bg-[#08080a] overflow-hidden block text-left">
+                <img src="${thumb}" alt="${escapeHtml(item.title)}" class="w-full h-full object-cover group-hover:scale-[1.03] transition duration-300" onerror="this.src='https://placehold.co/640x360/121216/646473?text=YouTube+Video';" />
+                <div class="absolute inset-0 bg-black/25 flex items-center justify-center">
+                  <div class="w-10 h-10 rounded-full bg-[#f4f4f6]/90 text-[#08080a] flex items-center justify-center">
+                    <svg class="w-4 h-4 ml-0.5" fill="currentColor" viewBox="0 0 20 20"><path d="M6.3 2.841A1.5 1.5 0 004 4.11V15.89a1.5 1.5 0 002.3 1.269l9.344-5.89a1.5 1.5 0 000-2.538L6.3 2.84z"/></svg>
+                  </div>
+                </div>
+              </button>
+              <div class="p-3.5 flex-1 flex flex-col justify-between gap-3">
+                <div>
+                  <div class="text-[11px] text-[#9494a3] mb-0.5">${escapeHtml(item.topic)}</div>
+                  <h3 class="text-xs sm:text-sm font-medium text-[#f4f4f6] line-clamp-1">${escapeHtml(item.title)}</h3>
+                </div>
+                <div class="flex items-center justify-between pt-2 border-t border-[#1e1e26]">
+                  <button type="button" data-launch-item="${escapeHtml(item.id)}" class="px-2.5 py-1 rounded-md text-xs font-medium bg-[#18181e] hover:bg-[#23232c] text-[#f4f4f6] transition">Play Video</button>
+                  ${actions}
+                </div>
+              </div>
+            </article>
+          `;
+        }
+
+        return `
+          <article class="rounded-xl bg-[#121216] border border-[#1e1e26] hover:border-[#2e2e3a] p-4 flex flex-col justify-between gap-4 transition">
+            <button type="button" data-launch-item="${escapeHtml(item.id)}" class="flex items-start gap-3 text-left">
+              <div class="w-9 h-9 rounded-lg bg-[#08080a] border border-[#1e1e26] flex items-center justify-center shrink-0">
+                <img src="${favicon}" alt="" class="w-4 h-4 object-contain" onerror="this.style.display='none'" />
+              </div>
+              <div class="min-w-0 flex-1">
+                <div class="text-[11px] text-[#9494a3]">${escapeHtml(item.topic)}</div>
+                <h3 class="text-xs sm:text-sm font-medium text-[#f4f4f6] truncate">${escapeHtml(item.title)}</h3>
+                <p class="text-[11px] text-[#646473] truncate mt-0.5">${escapeHtml(domain)}</p>
+              </div>
+            </button>
+            <div class="flex items-center justify-between pt-2 border-t border-[#1e1e26]">
+              <button type="button" data-launch-item="${escapeHtml(item.id)}" class="px-2.5 py-1 rounded-md text-xs font-medium bg-[#18181e] hover:bg-[#23232c] text-[#f4f4f6] transition">
+                ${media === 'web' ? 'Open Link' : 'Play Video'}
+              </button>
+              ${actions}
+            </div>
+          </article>
+        `;
+      }
+
+      // ===================================================================
+      // WIRING MAIN INTERACTIONS
+      // ===================================================================
+      function wireAllTopicsToolbar(visibleTopics, someSelected) {
+        const selAllCb = document.getElementById('select-all-topics-cb');
+        if (selAllCb) {
+          selAllCb.indeterminate = someSelected;
+          selAllCb.addEventListener('change', () => {
+            if (selAllCb.checked) visibleTopics.forEach((t) => ui.selectedTopics.add(t));
+            else visibleTopics.forEach((t) => ui.selectedTopics.delete(t));
+            renderMain();
+          });
+        }
+        const addRootBtn = document.getElementById('toolbar-add-root-btn');
+        if (addRootBtn) addRootBtn.addEventListener('click', () => openRootModal(null));
+
+        const expBtn = document.getElementById('expand-collapse-all-btn');
+        if (expBtn) {
+          expBtn.addEventListener('click', () => {
+            const allExpanded =
+              data.rootTopics.every((r) => ui.expandedRoots.has(r.id)) &&
+              visibleTopics.every((t) => ui.expandedTopics.has(t));
+            if (allExpanded) {
+              ui.expandedRoots.clear();
+              ui.expandedTopics.clear();
+            } else {
+              data.rootTopics.forEach((r) => ui.expandedRoots.add(r.id));
+              visibleTopics.forEach((t) => ui.expandedTopics.add(t));
+            }
+            renderMain();
+          });
+        }
+
+        const listBtn = document.getElementById('mode-list-btn');
+        const gridBtn = document.getElementById('mode-grid-btn');
+        if (listBtn) listBtn.addEventListener('click', () => { ui.layoutMode = 'list'; renderMain(); });
+        if (gridBtn) gridBtn.addEventListener('click', () => { ui.layoutMode = 'grid'; renderMain(); });
+      }
+
+      function wireTopicAndRootInteractions(container, orderedTopics) {
+        // Set indeterminate states on root checkboxes
+        container.querySelectorAll('[data-root-checkbox]').forEach((cb) => {
+          cb.indeterminate = cb.dataset.indeterminate === 'true';
+          cb.addEventListener('click', (e) => e.stopPropagation());
+          cb.addEventListener('change', () => {
+            const rootId = cb.dataset.rootCheckbox;
+            const children = getTopicsForRoot(rootId);
+            if (cb.checked) children.forEach((t) => ui.selectedTopics.add(t));
+            else children.forEach((t) => ui.selectedTopics.delete(t));
+            renderMain();
+          });
+        });
+
+        // Root row accordion toggle
+        container.querySelectorAll('[data-root-row-toggle]').forEach((row) => {
+          row.addEventListener('click', (e) => {
+            if (e.target.closest('[data-stop-prop]') || e.target.closest('[data-open-root-view]') || e.target.matches('input')) return;
+            const id = row.dataset.rootRowToggle;
+            if (ui.expandedRoots.has(id)) ui.expandedRoots.delete(id);
+            else ui.expandedRoots.add(id);
+            renderMain();
+          });
+        });
+
+        // Open Root Topic View
+        container.querySelectorAll('[data-open-root-view]').forEach((btn) => {
+          btn.addEventListener('click', (e) => {
+            e.stopPropagation();
+            ui.view = 'root-view';
+            ui.activeRootId = btn.dataset.openRootView;
+            renderAll();
+          });
+        });
+
+        // Add topic to root
+        container.querySelectorAll('[data-add-topic-to-root]').forEach((btn) => {
+          btn.addEventListener('click', (e) => {
+            e.stopPropagation();
+            const root = data.rootTopics.find((r) => r.id === btn.dataset.addTopicToRoot);
+            openAddModal('single', '', root ? root.name : '');
+          });
+        });
+
+        // Edit root
+        container.querySelectorAll('[data-edit-root]').forEach((btn) => {
+          btn.addEventListener('click', (e) => {
+            e.stopPropagation();
+            openRootModal(btn.dataset.editRoot);
+          });
+        });
+
+        // Delete root (2-choice confirmation modal)
+        container.querySelectorAll('[data-delete-root]').forEach((btn) => {
+          btn.addEventListener('click', (e) => {
+            e.stopPropagation();
+            confirmDeleteRoot(btn.dataset.deleteRoot);
+          });
+        });
+
+        // Topic checkboxes (with Shift+Click range selection)
+        container.querySelectorAll('[data-topic-checkbox]').forEach((cb) => {
+          cb.addEventListener('click', (e) => {
+            e.stopPropagation();
+            const topic = cb.dataset.topicCheckbox;
+            if (e.shiftKey && ui.lastClickedTopic && orderedTopics.includes(ui.lastClickedTopic)) {
+              const i1 = orderedTopics.indexOf(ui.lastClickedTopic);
+              const i2 = orderedTopics.indexOf(topic);
+              const [start, end] = i1 < i2 ? [i1, i2] : [i2, i1];
+              for (let i = start; i <= end; i++) {
+                if (cb.checked) ui.selectedTopics.add(orderedTopics[i]);
+                else ui.selectedTopics.delete(orderedTopics[i]);
+              }
+            } else {
+              if (cb.checked) ui.selectedTopics.add(topic);
+              else ui.selectedTopics.delete(topic);
+            }
+            ui.lastClickedTopic = topic;
+            renderMain();
+          });
+        });
+
+        // Topic row accordion toggle
+        container.querySelectorAll('[data-topic-row-toggle]').forEach((row) => {
+          row.addEventListener('click', (e) => {
+            if (e.target.closest('[data-stop-prop]') || e.target.matches('input')) return;
+            const topic = row.dataset.topicRowToggle;
+            if (ui.expandedTopics.has(topic)) ui.expandedTopics.delete(topic);
+            else ui.expandedTopics.add(topic);
+            renderMain();
+          });
+        });
+
+        // Open Single Topic View
+        container.querySelectorAll('[data-open-topic-view]').forEach((btn) => {
+          btn.addEventListener('click', (e) => {
+            e.stopPropagation();
+            ui.view = 'topic-view';
+            ui.activeTopic = btn.dataset.openTopicView;
+            renderAll();
+          });
+        });
+
+        // Add link to specific topic
+        container.querySelectorAll('[data-add-link-to-topic]').forEach((btn) => {
+          btn.addEventListener('click', (e) => {
+            e.stopPropagation();
+            const topic = btn.dataset.addLinkToTopic;
+            const meta = data.topicMeta[topic];
+            const root = meta && meta.rootId ? data.rootTopics.find((r) => r.id === meta.rootId) : null;
+            openAddModal('single', topic, root ? root.name : '');
+          });
+        });
+
+        // Move topic to root
+        container.querySelectorAll('[data-move-topic]').forEach((btn) => {
+          btn.addEventListener('click', (e) => {
+            e.stopPropagation();
+            openMoveRootModal([btn.dataset.moveTopic]);
+          });
+        });
+
+        // Rename topic
+        container.querySelectorAll('[data-rename-topic]').forEach((btn) => {
+          btn.addEventListener('click', (e) => {
+            e.stopPropagation();
+            openRenameTopicModal(btn.dataset.renameTopic);
+          });
+        });
+
+        // Delete topic
+        container.querySelectorAll('[data-delete-topic]').forEach((btn) => {
+          btn.addEventListener('click', (e) => {
+            e.stopPropagation();
+            confirmDeleteTopics([btn.dataset.deleteTopic]);
+          });
+        });
+
+        // Item actions
+        container.querySelectorAll('[data-launch-item]').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            const item = data.items.find((i) => i.id === btn.dataset.launchItem);
+            if (item) launchItem(item);
+          });
+        });
+
+        container.querySelectorAll('[data-fav-item]').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            const item = data.items.find((i) => i.id === btn.dataset.favItem);
+            if (item) {
+              item.isFavorite = !item.isFavorite;
+              saveData();
+              renderAll();
+            }
+          });
+        });
+
+        container.querySelectorAll('[data-copy-item]').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            const item = data.items.find((i) => i.id === btn.dataset.copyItem);
+            if (item) copyText(item.url, 'URL copied');
+          });
+        });
+
+        container.querySelectorAll('[data-edit-item]').forEach((btn) => {
+          btn.addEventListener('click', () => openEditLinkModal(btn.dataset.editItem));
+        });
+
+        container.querySelectorAll('[data-delete-item]').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            const id = btn.dataset.deleteItem;
+            data.items = data.items.filter((i) => i.id !== id);
+            saveData();
+            renderAll();
+            showToast('Link deleted', '#fb7185');
+          });
+        });
+      }
+
+      // ===================================================================
+      // FLOATING BULK ACTION BAR
+      // ===================================================================
+      function renderBulkBar() {
+        const bar = document.getElementById('bulk-bar');
+        const selected = Array.from(ui.selectedTopics).filter((t) => getAllTopicNames().includes(t));
+        if (selected.length === 0) {
+          bar.classList.add('hidden');
+          return;
+        }
+        const totalLinks = selected.reduce((sum, t) => sum + getItemsForTopic(t).length, 0);
+        document.getElementById('bulk-count-badge').textContent = `${selected.length} ${selected.length === 1 ? 'topic' : 'topics'}`;
+        document.getElementById('bulk-links-badge').textContent = `(${totalLinks} ${totalLinks === 1 ? 'link' : 'links'})`;
+        document.getElementById('bulk-open-label').textContent = `Open All Links (${totalLinks})`;
+        document.getElementById('bulk-delete-label').textContent = `Delete Links (${totalLinks})`;
+        bar.classList.remove('hidden');
+      }
+
+      function bulkOpenItems(items) {
+        if (!items || items.length === 0) {
+          showToast('No links to open', '#f59e0b');
+          return;
+        }
+        const blocked = [];
+        items.forEach((it) => {
+          const win = window.open(it.url, '_blank', 'noopener,noreferrer');
+          if (!win || win.closed || typeof win.closed === 'undefined') {
+            blocked.push(it);
+          }
+        });
+        if (blocked.length > 0) {
+          ui.bulkBlockedItems = blocked;
+          openBulkOpenFallbackModal(items.length - blocked.length, blocked);
+        } else {
+          showToast(`Opened ${items.length} links`);
+        }
+      }
+
+      function openBulkOpenFallbackModal(openedCount, blockedItems) {
+        document.getElementById('bulk-open-subtitle').textContent =
+          openedCount > 0
+            ? `Opened ${openedCount} link(s). Your browser blocked ${blockedItems.length} popup(s).`
+            : `Your browser blocked ${blockedItems.length} popup(s). Click any link below or copy all URLs.`;
+
+        const listEl = document.getElementById('bulk-open-list');
+        listEl.innerHTML = blockedItems
+          .map(
+            (it) => `
+            <div class="flex items-center justify-between gap-3 p-2.5 rounded-lg bg-[#08080a] border border-[#1e1e26]">
+              <div class="min-w-0">
+                <div class="text-xs font-medium text-[#f4f4f6] truncate">${escapeHtml(it.title)}</div>
+                <div class="text-[11px] text-[#646473] truncate">${escapeHtml(it.url)}</div>
+              </div>
+              <a href="${escapeHtml(it.url)}" target="_blank" rel="noopener noreferrer" class="shrink-0 px-2.5 py-1 rounded-md text-xs font-medium bg-[#18181e] hover:bg-[#23232c] text-[#f4f4f6] border border-[#262632]">Open</a>
+            </div>
+          `
+          )
+          .join('');
+        document.getElementById('bulk-open-modal').classList.remove('hidden');
+      }
+
+      // ===================================================================
+      // MODALS: ADD / PASTE LIST
+      // ===================================================================
+      function populateDatalists() {
+        document.getElementById('existing-topics-datalist').innerHTML = getAllTopicNames()
+          .map((t) => `<option value="${escapeHtml(t)}"></option>`)
+          .join('');
+        document.getElementById('existing-roots-datalist').innerHTML = data.rootTopics
+          .map((r) => `<option value="${escapeHtml(r.name)}"></option>`)
+          .join('');
+        const sel = document.getElementById('paste-default-root');
+        const currentVal = sel.value;
+        sel.innerHTML =
+          `<option value="">None (Ungrouped)</option>` +
+          data.rootTopics.map((r) => `<option value="${escapeHtml(r.id)}">${escapeHtml(r.name)}</option>`).join('');
+        sel.value = currentVal;
+      }
+
+      function openAddModal(tab = 'single', prefillTopic = '', prefillRoot = '') {
+        populateDatalists();
+        document.getElementById('single-topic').value = prefillTopic;
+        document.getElementById('single-root').value = prefillRoot;
+        document.getElementById('single-url').value = '';
+        document.getElementById('single-title').value = '';
+        document.getElementById('single-open-player').checked = false;
+        switchAddTab(tab);
+        document.getElementById('add-modal').classList.remove('hidden');
+        if (tab === 'single') document.getElementById('single-url').focus();
+        else document.getElementById('paste-textarea').focus();
+      }
+
+      function switchAddTab(tab) {
+        const isSingle = tab === 'single';
+        document.getElementById('single-add-form').classList.toggle('hidden', !isSingle);
+        document.getElementById('paste-add-panel').classList.toggle('hidden', isSingle);
+        document.getElementById('tab-single-btn').className = isSingle
+          ? 'px-3 py-1.5 rounded-md text-xs font-semibold bg-[#18181e] text-[#f4f4f6] transition'
+          : 'px-3 py-1.5 rounded-md text-xs font-medium text-[#9494a3] hover:text-white transition';
+        document.getElementById('tab-paste-btn').className = !isSingle
+          ? 'px-3 py-1.5 rounded-md text-xs font-semibold bg-[#18181e] text-[#f4f4f6] transition'
+          : 'px-3 py-1.5 rounded-md text-xs font-medium text-[#9494a3] hover:text-white transition';
+      }
+
+      // Plaintext Bulk Parser: supports "Root > Topic\nlink" and "Topic\nlink"
+      function parsePlaintextBlocks(text, defaultRootId) {
+        const defaultRoot = defaultRootId ? data.rootTopics.find((r) => r.id === defaultRootId) : null;
+        const blocks = text
+          .replace(/\r\n/g, '\n')
+          .split(/\n\s*\n/)
+          .map((b) => b.trim())
+          .filter(Boolean);
+
+        const parsed = [];
+        blocks.forEach((block) => {
+          const lines = block
+            .split('\n')
+            .map((l) => l.trim())
+            .filter(Boolean);
+          if (lines.length < 2) return;
+
+          const header = lines[0];
+          let rootName = defaultRoot ? defaultRoot.name : null;
+          let topicName = header;
+          if (header.includes('>')) {
+            const parts = header.split('>').map((p) => p.trim());
+            if (parts[0] && parts[1]) {
+              rootName = parts[0];
+              topicName = parts[1];
+            }
+          }
+
+          const urls = lines.slice(1).filter((l) => /\./.test(l) || /^https?:\/\//i.test(l));
+          if (urls.length === 0) return;
+
+          parsed.push({
+            rootName,
+            topicName,
+            urls: urls.map((u) => normalizeUrl(u)),
+          });
+        });
+        return parsed;
+      }
+
+      function updatePastePreview() {
+        const text = document.getElementById('paste-textarea').value;
+        const defaultRootId = document.getElementById('paste-default-root').value;
+        const blocks = parsePlaintextBlocks(text, defaultRootId);
+        const totalItems = blocks.reduce((s, b) => s + b.urls.length, 0);
+
+        document.getElementById('paste-summary-pill').textContent = `${totalItems} ${totalItems === 1 ? 'link' : 'links'} ready to add`;
+        document.getElementById('confirm-paste-btn').disabled = totalItems === 0;
+
+        const previewEl = document.getElementById('paste-preview-list');
+        if (blocks.length === 0) {
+          previewEl.innerHTML = `<p class="text-[#646473]">Paste topics and links on the left to preview.</p>`;
+          return;
+        }
+
+        const existingTopics = new Set(getAllTopicNames().map((t) => t.toLowerCase()));
+        previewEl.innerHTML = blocks
+          .map((b) => {
+            const isNewTopic = !existingTopics.has(b.topicName.toLowerCase());
+            return `
+              <div class="p-2 rounded-lg bg-[#121216] border border-[#1e1e26] space-y-1">
+                <div class="flex items-center justify-between gap-2">
+                  <span class="font-semibold text-[#f4f4f6] truncate">
+                    ${b.rootName ? `<span class="text-[#9494a3]">${escapeHtml(b.rootName)} &gt; </span>` : ''}${escapeHtml(b.topicName)}
+                  </span>
+                  <span class="text-[10px] px-1.5 py-0.5 rounded ${isNewTopic ? 'bg-emerald-500/15 text-emerald-300' : 'bg-[#18181e] text-[#9494a3]'}">${isNewTopic ? 'New' : 'Existing'}</span>
+                </div>
+                ${b.urls
+                  .map((u) => {
+                    const isYt = Boolean(extractYouTubeId(u));
+                    return `<div class="flex items-center justify-between gap-2 text-[11px] text-[#9494a3]"><span class="truncate">${escapeHtml(extractDomain(u))}</span><span class="text-[10px] px-1 rounded bg-[#18181e]">${isYt ? 'YouTube' : 'Web'}</span></div>`;
+                  })
+                  .join('')}
+              </div>
+            `;
+          })
+          .join('');
+      }
+
+      // ===================================================================
+      // MODALS: ROOT TOPIC, RENAME, MOVE, CONFIRM
+      // ===================================================================
+      let selectedRootColor = COLOR_PALETTE[0];
+
+      function openRootModal(editRootId = null) {
+        const isEdit = Boolean(editRootId);
+        const root = isEdit ? data.rootTopics.find((r) => r.id === editRootId) : null;
+        document.getElementById('root-modal-title').textContent = isEdit ? 'Edit Root Topic' : 'Create Root Topic';
+        document.getElementById('root-edit-id').value = root ? root.id : '';
+        document.getElementById('root-name-input').value = root ? root.name : '';
+        selectedRootColor = root ? root.color : COLOR_PALETTE[data.rootTopics.length % COLOR_PALETTE.length];
+
+        const picker = document.getElementById('root-color-picker');
+        picker.innerHTML = COLOR_PALETTE.map(
+          (c) => `
+          <button type="button" data-pick-color="${c}" class="w-6 h-6 rounded-full border-2 transition ${c === selectedRootColor ? 'border-white scale-110' : 'border-transparent'}" style="background-color:${c}"></button>
+        `
+        ).join('');
+        picker.querySelectorAll('[data-pick-color]').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            selectedRootColor = btn.dataset.pickColor;
+            picker.querySelectorAll('[data-pick-color]').forEach((b) => {
+              b.className = `w-6 h-6 rounded-full border-2 transition ${b.dataset.pickColor === selectedRootColor ? 'border-white scale-110' : 'border-transparent'}`;
+            });
+          });
+        });
+
+        // Show ungrouped topics to pull in when creating a new Root
+        const pullSec = document.getElementById('root-pull-topics-section');
+        const pullList = document.getElementById('root-pull-topics-list');
+        const ungrouped = sortTopicNames(getUngroupedTopics(), 'az');
+        if (!isEdit && ungrouped.length > 0) {
+          pullSec.classList.remove('hidden');
+          pullList.innerHTML = ungrouped
+            .map(
+              (t) => `
+              <label class="flex items-center gap-2 px-2 py-1 rounded hover:bg-[#141419] cursor-pointer text-xs text-[#f4f4f6]">
+                <input type="checkbox" class="th-checkbox pull-topic-cb" value="${escapeHtml(t)}" />
+                <span class="truncate">${escapeHtml(t)}</span>
+              </label>
+            `
+            )
+            .join('');
+        } else {
+          pullSec.classList.add('hidden');
+          pullList.innerHTML = '';
+        }
+
+        document.getElementById('root-modal').classList.remove('hidden');
+        document.getElementById('root-name-input').focus();
+      }
+
+      function openEditLinkModal(itemId) {
+        const item = data.items.find((i) => i.id === itemId);
+        if (!item) return;
+        populateDatalists();
+        document.getElementById('edit-link-id').value = item.id;
+        document.getElementById('edit-link-title').value = item.title;
+        document.getElementById('edit-link-url').value = item.url;
+        document.getElementById('edit-link-topic').value = item.topic;
+        document.getElementById('edit-link-player').checked = Boolean(item.openInPlayer);
+        document.getElementById('edit-link-modal').classList.remove('hidden');
+      }
+
+      function openRenameTopicModal(topicName) {
+        document.getElementById('rename-topic-old').value = topicName;
+        document.getElementById('rename-topic-new').value = topicName;
+        document.getElementById('rename-topic-modal').classList.remove('hidden');
+        document.getElementById('rename-topic-new').focus();
+      }
+
+      function openMoveRootModal(topicNames) {
+        ui.moveTargetTopics = topicNames;
+        document.getElementById('move-root-title').textContent =
+          topicNames.length === 1 ? `Move "${topicNames[0]}"` : `Move ${topicNames.length} Topics`;
+        document.getElementById('move-root-desc').textContent =
+          'Choose a Root Topic to group these topics under, or select Ungrouped.';
+
+        const sel = document.getElementById('move-root-select');
+        sel.innerHTML =
+          `<option value="__UNGROUPED__">Ungrouped (No Root Topic)</option>` +
+          data.rootTopics.map((r) => `<option value="${escapeHtml(r.id)}">${escapeHtml(r.name)}</option>`).join('') +
+          `<option value="__NEW__">+ Create New Root Topic...</option>`;
+
+        document.getElementById('move-root-new-wrap').classList.add('hidden');
+        document.getElementById('move-root-new-name').value = '';
+        document.getElementById('move-root-modal').classList.remove('hidden');
+      }
+
+      function showConfirmModal(title, bodyHtml, buttons) {
+        document.getElementById('confirm-title').textContent = title;
+        document.getElementById('confirm-body').innerHTML = bodyHtml;
+        const actionsEl = document.getElementById('confirm-actions');
+        actionsEl.innerHTML = '';
+        buttons.forEach((b) => {
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.textContent = b.label;
+          btn.className = b.className;
+          btn.addEventListener('click', () => {
+            document.getElementById('confirm-modal').classList.add('hidden');
+            if (b.onClick) b.onClick();
+          });
+          actionsEl.appendChild(btn);
+        });
+        document.getElementById('confirm-modal').classList.remove('hidden');
+      }
+
+      function confirmDeleteRoot(rootId) {
+        const root = data.rootTopics.find((r) => r.id === rootId);
+        if (!root) return;
+        const children = getTopicsForRoot(rootId);
+        const totalLinks = children.reduce((s, t) => s + getItemsForTopic(t).length, 0);
+
+        showConfirmModal(
+          `Delete Root Topic "${root.name}"?`,
+          `This root topic contains <strong class="text-[#f4f4f6]">${children.length} topic(s)</strong> and <strong class="text-[#f4f4f6]">${totalLinks} link(s)</strong>. Choose how you want to delete it:`,
+          [
+            {
+              label: 'Cancel',
+              className: 'px-3 py-1.5 rounded-lg text-xs font-medium text-[#9494a3] hover:text-white hover:bg-[#18181e]',
+            },
+            {
+              label: 'Delete Root Only (keep topics)',
+              className: 'px-3 py-1.5 rounded-lg text-xs font-medium bg-[#18181e] hover:bg-[#23232c] text-[#f4f4f6] border border-[#262632]',
+              onClick: () => {
+                children.forEach((t) => {
+                  if (data.topicMeta[t]) data.topicMeta[t].rootId = null;
+                });
+                data.rootTopics = data.rootTopics.filter((r) => r.id !== rootId);
+                if (ui.activeRootId === rootId) ui.view = 'all-topics';
+                saveData();
+                renderAll();
+                showToast(`Deleted root "${root.name}" (topics kept)`);
+              },
+            },
+            {
+              label: 'Delete Root & All Links',
+              className: 'px-3 py-1.5 rounded-lg text-xs font-semibold bg-rose-500/20 hover:bg-rose-500/30 text-rose-300 border border-rose-500/30',
+              onClick: () => {
+                const childSet = new Set(children);
+                data.items = data.items.filter((i) => !childSet.has(i.topic));
+                children.forEach((t) => {
+                  delete data.topicMeta[t];
+                  ui.selectedTopics.delete(t);
+                });
+                data.rootTopics = data.rootTopics.filter((r) => r.id !== rootId);
+                if (ui.activeRootId === rootId) ui.view = 'all-topics';
+                saveData();
+                renderAll();
+                showToast(`Deleted "${root.name}" and all its links`, '#fb7185');
+              },
+            },
+          ]
+        );
+      }
+
+      function confirmDeleteTopics(topicNames) {
+        const totalLinks = topicNames.reduce((s, t) => s + getItemsForTopic(t).length, 0);
+        const listPreview = topicNames.map((t) => `<span class="inline-block px-1.5 py-0.5 rounded bg-[#18181e] text-[#f4f4f6] mr-1 mb-1">${escapeHtml(t)}</span>`).join('');
+        showConfirmModal(
+          `Delete ${topicNames.length === 1 ? 'Topic' : `${topicNames.length} Topics`}?`,
+          `<p class="mb-2">This will permanently remove <strong class="text-[#f4f4f6]">${totalLinks} link(s)</strong> from:</p><div>${listPreview}</div>`,
+          [
+            {
+              label: 'Cancel',
+              className: 'px-3 py-1.5 rounded-lg text-xs font-medium text-[#9494a3] hover:text-white hover:bg-[#18181e]',
+            },
+            {
+              label: `Delete (${totalLinks} links)`,
+              className: 'px-3.5 py-1.5 rounded-lg text-xs font-semibold bg-rose-500/20 hover:bg-rose-500/30 text-rose-300 border border-rose-500/30',
+              onClick: () => {
+                const set = new Set(topicNames);
+                data.items = data.items.filter((i) => !set.has(i.topic));
+                topicNames.forEach((t) => {
+                  delete data.topicMeta[t];
+                  ui.selectedTopics.delete(t);
+                });
+                if (set.has(ui.activeTopic)) ui.view = 'all-topics';
+                saveData();
+                renderAll();
+                showToast(`Deleted ${topicNames.length} topic(s)`, '#fb7185');
+              },
+            },
+          ]
+        );
+      }
+
+      // ===================================================================
+      // FULL-SCREEN VIDEOVIEW PLAYER (WITH YOUTUBE ERROR 153 FIX)
+      // ===================================================================
+      function isRestrictedEnvironment() {
+        try {
+          if (window.location.protocol === 'file:') return true;
+          if (!window.location.origin || window.location.origin === 'null') return true;
+        } catch {
+          return true;
+        }
+        return false;
+      }
+
+      function launchItem(item) {
+        const media = getMediaType(item);
+        if (media === 'web') {
+          window.open(item.url, '_blank', 'noopener,noreferrer');
+          return;
+        }
+        openVideoView(item);
+      }
+
+      function openVideoView(item) {
+        ui.vvCurrentItem = item;
+        const vv = document.getElementById('videoview');
+        const media = getMediaType(item);
+
+        document.getElementById('vv-title').textContent = item.title;
+        document.getElementById('vv-subtitle').textContent = item.topic;
+        document.getElementById('vv-external-link').href = item.url;
+        document.getElementById('vv-external-label').textContent = media === 'youtube' ? 'Open on YouTube' : 'Open Link';
+
+        // Reset all stages
+        const iframeMount = document.getElementById('vv-iframe-mount');
+        const launcher = document.getElementById('vv-restricted-launcher');
+        const html5Wrap = document.getElementById('vv-html5-wrap');
+        const video = document.getElementById('vv-video');
+        iframeMount.innerHTML = '';
+        iframeMount.classList.add('hidden');
+        launcher.classList.add('hidden');
+        html5Wrap.classList.add('hidden');
+        document.getElementById('vv-err153-popover').classList.add('hidden');
+        document.getElementById('vv-yt-domain-btn').classList.toggle('hidden', media !== 'youtube');
+        document.getElementById('vv-err153-btn').classList.toggle('hidden', media !== 'youtube');
+        video.pause();
+        video.removeAttribute('src');
+
+        vv.classList.remove('hidden');
+        document.body.style.overflow = 'hidden';
+
+        if (media === 'youtube') {
+          const ytId = extractYouTubeId(item.url);
+          document.getElementById('vv-yt-domain-btn').textContent = ui.vvUseNoCookie ? 'No-Cookie' : 'Standard';
+          if (isRestrictedEnvironment()) {
+            document.getElementById('vv-launcher-bg').src = `https://img.youtube.com/vi/${encodeURIComponent(ytId)}/hqdefault.jpg`;
+            document.getElementById('vv-launcher-title').textContent = item.title;
+            document.getElementById('vv-launcher-yt-link').href = item.url;
+            launcher.classList.remove('hidden');
+          } else {
+            mountYouTubeIframe(item);
+          }
+        } else if (media === 'vimeo') {
+          const vimeoId = extractVimeoId(item.url);
+          iframeMount.classList.remove('hidden');
+          iframeMount.innerHTML = `<iframe class="w-full h-full border-0" src="https://player.vimeo.com/video/${encodeURIComponent(vimeoId)}?autoplay=1" allow="autoplay; fullscreen; picture-in-picture" allowfullscreen referrerpolicy="strict-origin-when-cross-origin"></iframe>`;
+        } else {
+          // HTML5 Direct Video
+          html5Wrap.classList.remove('hidden');
+          document.getElementById('vv-html5-error').classList.add('hidden');
+          document.getElementById('vv-error-direct-link').href = item.url;
+          document.getElementById('vv-spinner').classList.remove('hidden');
+          video.src = item.url;
+          video.play().catch(() => {});
+        }
+      }
+
+      function mountYouTubeIframe(item) {
+        const ytId = extractYouTubeId(item.url);
+        const start = extractYouTubeStart(item.url);
+        const domain = ui.vvUseNoCookie ? 'https://www.youtube-nocookie.com' : 'https://www.youtube.com';
+        const params = new URLSearchParams({ autoplay: '1', rel: '0' });
+        if (start > 0) params.set('start', String(start));
+
+        document.getElementById('vv-restricted-launcher').classList.add('hidden');
+        const mount = document.getElementById('vv-iframe-mount');
+        mount.classList.remove('hidden');
+        mount.innerHTML = `
+          <iframe
+            class="w-full h-full border-0"
+            src="${domain}/embed/${encodeURIComponent(ytId)}?${params.toString()}"
+            title="${escapeHtml(item.title)}"
+            referrerpolicy="strict-origin-when-cross-origin"
+            allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
+            allowfullscreen
+          ></iframe>
+        `;
+      }
+
+      function openYouTubePopup(item) {
+        const ytId = extractYouTubeId(item.url);
+        if (!ytId) return;
+        const w = Math.min(1040, window.screen.availWidth - 80);
+        const h = Math.min(620, window.screen.availHeight - 100);
+        const left = Math.round((window.screen.availWidth - w) / 2);
+        const top = Math.round((window.screen.availHeight - h) / 2);
+        window.open(
+          `https://www.youtube.com/watch?v=${encodeURIComponent(ytId)}`,
+          'TopicHubPopupPlayer',
+          `width=${w},height=${h},left=${left},top=${top},resizable=yes,scrollbars=yes`
+        );
+      }
+
+      function closeVideoView() {
+        const vv = document.getElementById('videoview');
+        vv.classList.add('hidden');
+        document.body.style.overflow = '';
+        document.getElementById('vv-iframe-mount').innerHTML = '';
+        const video = document.getElementById('vv-video');
+        video.pause();
+        video.removeAttribute('src');
+        video.load();
+        ui.vvCurrentItem = null;
+        if (document.fullscreenElement) {
+          document.exitFullscreen().catch(() => {});
+        }
+      }
+
+      // HTML5 Video Controls Wiring
+      const vvVideo = document.getElementById('vv-video');
+      const speeds = [0.75, 1, 1.25, 1.5, 2];
+      let speedIdx = 1;
+
+      function fmtTime(sec) {
+        if (!isFinite(sec) || sec < 0) return '0:00';
+        const m = Math.floor(sec / 60);
+        const s = Math.floor(sec % 60);
+        return `${m}:${s < 10 ? '0' : ''}${s}`;
+      }
+
+      vvVideo.addEventListener('waiting', () => document.getElementById('vv-spinner').classList.remove('hidden'));
+      vvVideo.addEventListener('playing', () => {
+        document.getElementById('vv-spinner').classList.add('hidden');
+        document.getElementById('vv-play-icon').classList.add('hidden');
+        document.getElementById('vv-pause-icon').classList.remove('hidden');
+      });
+      vvVideo.addEventListener('pause', () => {
+        document.getElementById('vv-play-icon').classList.remove('hidden');
+        document.getElementById('vv-pause-icon').classList.add('hidden');
+      });
+      vvVideo.addEventListener('error', () => {
+        if (!vvVideo.getAttribute('src')) return;
+        document.getElementById('vv-spinner').classList.add('hidden');
+        document.getElementById('vv-html5-error').classList.remove('hidden');
+      });
+      vvVideo.addEventListener('timeupdate', () => {
+        const pct = vvVideo.duration ? (vvVideo.currentTime / vvVideo.duration) * 100 : 0;
+        document.getElementById('vv-played-bar').style.width = `${pct}%`;
+        document.getElementById('vv-time').textContent = `${fmtTime(vvVideo.currentTime)} / ${fmtTime(vvVideo.duration)}`;
+      });
+      vvVideo.addEventListener('progress', () => {
+        if (vvVideo.duration && vvVideo.buffered.length > 0) {
+          const end = vvVideo.buffered.end(vvVideo.buffered.length - 1);
+          document.getElementById('vv-buffered-bar').style.width = `${(end / vvVideo.duration) * 100}%`;
+        }
+      });
+
+      document.getElementById('vv-play-btn').addEventListener('click', () => {
+        if (vvVideo.paused) vvVideo.play().catch(() => {});
+        else vvVideo.pause();
+      });
+      document.getElementById('vv-back10-btn').addEventListener('click', () => (vvVideo.currentTime = Math.max(0, vvVideo.currentTime - 10)));
+      document.getElementById('vv-fwd10-btn').addEventListener('click', () => (vvVideo.currentTime = Math.min(vvVideo.duration || 0, vvVideo.currentTime + 10)));
+      document.getElementById('vv-mute-btn').addEventListener('click', () => (vvVideo.muted = !vvVideo.muted));
+      document.getElementById('vv-volume').addEventListener('input', (e) => {
+        vvVideo.volume = parseFloat(e.target.value);
+        vvVideo.muted = vvVideo.volume === 0;
+      });
+      document.getElementById('vv-speed-btn').addEventListener('click', () => {
+        speedIdx = (speedIdx + 1) % speeds.length;
+        vvVideo.playbackRate = speeds[speedIdx];
+        document.getElementById('vv-speed-btn').textContent = `${speeds[speedIdx]}x`;
+      });
+      document.getElementById('vv-pip-btn').addEventListener('click', () => {
+        if (document.pictureInPictureEnabled && vvVideo.requestPictureInPicture) {
+          vvVideo.requestPictureInPicture().catch(() => {});
+        }
+      });
+      document.getElementById('vv-fs-btn').addEventListener('click', () => {
+        const el = document.getElementById('videoview');
+        if (!document.fullscreenElement) el.requestFullscreen().catch(() => {});
+        else document.exitFullscreen().catch(() => {});
+      });
+      document.getElementById('vv-progress-wrap').addEventListener('click', (e) => {
+        const rect = e.currentTarget.getBoundingClientRect();
+        const ratio = Math.max(0, Math.min(1, (e.clientX - rect.left) / rect.width));
+        if (vvVideo.duration) vvVideo.currentTime = ratio * vvVideo.duration;
+      });
+
+      // VideoView Topbar & Launcher buttons
+      document.getElementById('vv-close-btn').addEventListener('click', closeVideoView);
+      document.getElementById('vv-yt-domain-btn').addEventListener('click', () => {
+        ui.vvUseNoCookie = !ui.vvUseNoCookie;
+        document.getElementById('vv-yt-domain-btn').textContent = ui.vvUseNoCookie ? 'No-Cookie' : 'Standard';
+        if (ui.vvCurrentItem) mountYouTubeIframe(ui.vvCurrentItem);
+      });
+      document.getElementById('vv-err153-btn').addEventListener('click', (e) => {
+        e.stopPropagation();
+        document.getElementById('vv-err153-popover').classList.toggle('hidden');
+      });
+      document.getElementById('vv-err153-close').addEventListener('click', () => {
+        document.getElementById('vv-err153-popover').classList.add('hidden');
+      });
+      document.getElementById('vv-pop-popup-btn').addEventListener('click', () => {
+        if (ui.vvCurrentItem) openYouTubePopup(ui.vvCurrentItem);
+      });
+      document.getElementById('vv-pop-switch-btn').addEventListener('click', () => {
+        ui.vvUseNoCookie = !ui.vvUseNoCookie;
+        document.getElementById('vv-yt-domain-btn').textContent = ui.vvUseNoCookie ? 'No-Cookie' : 'Standard';
+        document.getElementById('vv-err153-popover').classList.add('hidden');
+        if (ui.vvCurrentItem) mountYouTubeIframe(ui.vvCurrentItem);
+      });
+      document.getElementById('vv-launcher-popup-btn').addEventListener('click', () => {
+        if (ui.vvCurrentItem) openYouTubePopup(ui.vvCurrentItem);
+      });
+      document.getElementById('vv-launcher-inline-btn').addEventListener('click', () => {
+        if (ui.vvCurrentItem) mountYouTubeIframe(ui.vvCurrentItem);
+      });
+      document.getElementById('vv-copy-server-cmd').addEventListener('click', () => {
+        copyText('python -m http.server 8000', 'Command copied');
+      });
+
+      // ===================================================================
+      // EXPORT / IMPORT / CLEAR ALL
+      // ===================================================================
+      function exportPlaintext() {
+        const blocks = [];
+        data.rootTopics.forEach((root) => {
+          const children = sortTopicNames(getTopicsForRoot(root.id), 'az');
+          children.forEach((topic) => {
+            const items = getItemsForTopic(topic);
+            if (items.length === 0) return;
+            blocks.push(`${root.name} > ${topic}\n${items.map((i) => i.url).join('\n')}`);
+          });
+        });
+        sortTopicNames(getUngroupedTopics(), 'az').forEach((topic) => {
+          const items = getItemsForTopic(topic);
+          if (items.length === 0) return;
+          blocks.push(`${topic}\n${items.map((i) => i.url).join('\n')}`);
+        });
+
+        const blob = new Blob([blocks.join('\n\n') + '\n'], { type: 'text/plain' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = 'topichub-links.txt';
+        a.click();
+        URL.revokeObjectURL(url);
+        showToast('Exported plaintext (.txt)');
+      }
+
+      function exportJson() {
+        const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = 'topichub-backup.json';
+        a.click();
+        URL.revokeObjectURL(url);
+        showToast('Exported JSON backup');
+      }
+
+      // ===================================================================
+      // GLOBAL EVENT LISTENERS
+      // ===================================================================
+      function openMobileSidebar() {
+        document.getElementById('sidebar').classList.remove('-translate-x-full');
+        document.getElementById('sidebar-backdrop').classList.remove('hidden');
+      }
+      function closeMobileSidebar() {
+        document.getElementById('sidebar').classList.add('-translate-x-full');
+        document.getElementById('sidebar-backdrop').classList.add('hidden');
+      }
+
+      document.getElementById('open-sidebar-btn').addEventListener('click', openMobileSidebar);
+      document.getElementById('close-sidebar-btn').addEventListener('click', closeMobileSidebar);
+      document.getElementById('sidebar-backdrop').addEventListener('click', closeMobileSidebar);
+
+      document.getElementById('brand-home-btn').addEventListener('click', () => {
+        ui.view = 'all-topics';
+        renderAll();
+      });
+
+      document.querySelectorAll('.nav-btn').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          ui.view = btn.dataset.nav;
+          ui.activeRootId = null;
+          ui.activeTopic = null;
+          closeMobileSidebar();
+          renderAll();
+        });
+      });
+
+      document.getElementById('sidebar-sort-btn').addEventListener('click', () => {
+        ui.sidebarSort = ui.sidebarSort === 'az' ? 'count' : 'az';
+        renderSidebar();
+      });
+
+      document.getElementById('sidebar-add-root-btn').addEventListener('click', () => openRootModal(null));
+
+      document.getElementById('sidebar-filter-input').addEventListener('input', (e) => {
+        ui.sidebarFilter = e.target.value;
+        renderSidebar();
+      });
+
+      // Global Search
+      const searchInput = document.getElementById('global-search-input');
+      const clearSearchBtn = document.getElementById('clear-search-btn');
+      searchInput.addEventListener('input', () => {
+        ui.searchQuery = searchInput.value;
+        clearSearchBtn.classList.toggle('hidden', !ui.searchQuery);
+        renderMain();
+      });
+      clearSearchBtn.addEventListener('click', () => {
+        searchInput.value = '';
+        ui.searchQuery = '';
+        clearSearchBtn.classList.add('hidden');
+        renderMain();
+      });
+
+      // Top Add / Paste buttons
+      document.getElementById('open-add-btn').addEventListener('click', () => {
+        const preTopic = ui.view === 'topic-view' ? ui.activeTopic : '';
+        const preRoot =
+          ui.view === 'root-view'
+            ? (data.rootTopics.find((r) => r.id === ui.activeRootId) || {}).name || ''
+            : '';
+        openAddModal('single', preTopic, preRoot);
+      });
+      document.getElementById('open-paste-btn').addEventListener('click', () => openAddModal('paste'));
+
+      // Add Modal Controls
+      document.getElementById('tab-single-btn').addEventListener('click', () => switchAddTab('single'));
+      document.getElementById('tab-paste-btn').addEventListener('click', () => switchAddTab('paste'));
+      document.getElementById('close-add-modal').addEventListener('click', () => document.getElementById('add-modal').classList.add('hidden'));
+      document.getElementById('cancel-single-btn').addEventListener('click', () => document.getElementById('add-modal').classList.add('hidden'));
+      document.getElementById('cancel-paste-btn').addEventListener('click', () => document.getElementById('add-modal').classList.add('hidden'));
+
+      document.getElementById('single-add-form').addEventListener('submit', (e) => {
+        e.preventDefault();
+        const url = normalizeUrl(document.getElementById('single-url').value);
+        const topic = document.getElementById('single-topic').value.trim();
+        const rootName = document.getElementById('single-root').value.trim();
+        const rawTitle = document.getElementById('single-title').value.trim();
+        const openInPlayer = document.getElementById('single-open-player').checked;
+        if (!url || !topic) return;
+
+        const rootObj = rootName ? ensureRootByName(rootName) : null;
+        ensureTopicMeta(topic, rootObj ? rootObj.id : undefined);
+
+        const newItem = {
+          id: uid('item'),
+          topic,
+          title: rawTitle || generateFallbackTitle(url, topic),
+          url,
+          isFavorite: false,
+          openInPlayer,
+          createdAt: Date.now(),
+        };
+        data.items.unshift(newItem);
+        if (!rawTitle && extractYouTubeId(url)) fetchYouTubeTitleSilently(newItem);
+
+        saveData();
+        document.getElementById('add-modal').classList.add('hidden');
+        renderAll();
+        showToast(`Saved to "${topic}"`);
+      });
+
+      document.getElementById('paste-textarea').addEventListener('input', updatePastePreview);
+      document.getElementById('paste-default-root').addEventListener('change', updatePastePreview);
+      document.getElementById('paste-load-example-btn').addEventListener('click', () => {
+        document.getElementById('paste-textarea').value =
+          `Soccer > Messi\nhttps://www.youtube.com/watch?v=DT848Idy-fY\n\nSoccer > Neymar\nhttps://www.youtube.com/watch?v=m-zk-eNP-Bo`;
+        updatePastePreview();
+      });
+
+      document.getElementById('confirm-paste-btn').addEventListener('click', () => {
+        const text = document.getElementById('paste-textarea').value;
+        const defaultRootId = document.getElementById('paste-default-root').value;
+        const blocks = parsePlaintextBlocks(text, defaultRootId);
+        let addedCount = 0;
+
+        blocks.forEach((b) => {
+          const rootObj = b.rootName ? ensureRootByName(b.rootName) : null;
+          ensureTopicMeta(b.topicName, rootObj ? rootObj.id : undefined);
+          b.urls.forEach((url) => {
+            const newItem = {
+              id: uid('item'),
+              topic: b.topicName,
+              title: generateFallbackTitle(url, b.topicName),
+              url,
+              isFavorite: false,
+              openInPlayer: false,
+              createdAt: Date.now(),
+            };
+            data.items.unshift(newItem);
+            if (extractYouTubeId(url)) fetchYouTubeTitleSilently(newItem);
+            addedCount++;
+          });
+        });
+
+        saveData();
+        document.getElementById('paste-textarea').value = '';
+        updatePastePreview();
+        document.getElementById('add-modal').classList.add('hidden');
+        renderAll();
+        showToast(`Added ${addedCount} links`);
+      });
+
+      // Root Modal Form
+      document.getElementById('close-root-modal').addEventListener('click', () => document.getElementById('root-modal').classList.add('hidden'));
+      document.getElementById('cancel-root-btn').addEventListener('click', () => document.getElementById('root-modal').classList.add('hidden'));
+      document.getElementById('root-form').addEventListener('submit', (e) => {
+        e.preventDefault();
+        const editId = document.getElementById('root-edit-id').value;
+        const name = document.getElementById('root-name-input').value.trim();
+        if (!name) return;
+
+        if (editId) {
+          const root = data.rootTopics.find((r) => r.id === editId);
+          if (root) {
+            root.name = name;
+            root.color = selectedRootColor;
+          }
+          showToast(`Updated "${name}"`);
+        } else {
+          const newRoot = { id: uid('root'), name, color: selectedRootColor };
+          data.rootTopics.push(newRoot);
+          ui.expandedRoots.add(newRoot.id);
+          ui.sidebarExpandedRoots.add(newRoot.id);
+          document.querySelectorAll('.pull-topic-cb:checked').forEach((cb) => {
+            ensureTopicMeta(cb.value, newRoot.id);
+          });
+          showToast(`Created Root Topic "${name}"`);
+        }
+
+        saveData();
+        document.getElementById('root-modal').classList.add('hidden');
+        renderAll();
+      });
+
+      // Edit Link Modal Form
+      document.getElementById('close-edit-link-modal').addEventListener('click', () => document.getElementById('edit-link-modal').classList.add('hidden'));
+      document.getElementById('cancel-edit-link-btn').addEventListener('click', () => document.getElementById('edit-link-modal').classList.add('hidden'));
+      document.getElementById('edit-link-form').addEventListener('submit', (e) => {
+        e.preventDefault();
+        const id = document.getElementById('edit-link-id').value;
+        const item = data.items.find((i) => i.id === id);
+        if (item) {
+          item.title = document.getElementById('edit-link-title').value.trim() || item.title;
+          item.url = normalizeUrl(document.getElementById('edit-link-url').value) || item.url;
+          item.topic = document.getElementById('edit-link-topic').value.trim() || item.topic;
+          item.openInPlayer = document.getElementById('edit-link-player').checked;
+          ensureTopicMeta(item.topic);
+          saveData();
+          renderAll();
+          showToast('Link updated');
+        }
+        document.getElementById('edit-link-modal').classList.add('hidden');
+      });
+
+      // Rename Topic Modal Form
+      document.getElementById('close-rename-topic-modal').addEventListener('click', () => document.getElementById('rename-topic-modal').classList.add('hidden'));
+      document.getElementById('cancel-rename-topic-btn').addEventListener('click', () => document.getElementById('rename-topic-modal').classList.add('hidden'));
+      document.getElementById('rename-topic-form').addEventListener('submit', (e) => {
+        e.preventDefault();
+        const oldName = document.getElementById('rename-topic-old').value;
+        const newName = document.getElementById('rename-topic-new').value.trim();
+        if (newName && newName !== oldName) {
+          data.items.forEach((i) => {
+            if (i.topic === oldName) i.topic = newName;
+          });
+          if (data.topicMeta[oldName]) {
+            data.topicMeta[newName] = data.topicMeta[oldName];
+            delete data.topicMeta[oldName];
+          }
+          if (ui.activeTopic === oldName) ui.activeTopic = newName;
+          if (ui.selectedTopics.has(oldName)) {
+            ui.selectedTopics.delete(oldName);
+            ui.selectedTopics.add(newName);
+          }
+          saveData();
+          renderAll();
+          showToast(`Renamed to "${newName}"`);
+        }
+        document.getElementById('rename-topic-modal').classList.add('hidden');
+      });
+
+      // Move to Root Modal Form
+      document.getElementById('move-root-select').addEventListener('change', (e) => {
+        document.getElementById('move-root-new-wrap').classList.toggle('hidden', e.target.value !== '__NEW__');
+      });
+      document.getElementById('close-move-root-modal').addEventListener('click', () => document.getElementById('move-root-modal').classList.add('hidden'));
+      document.getElementById('cancel-move-root-btn').addEventListener('click', () => document.getElementById('move-root-modal').classList.add('hidden'));
+      document.getElementById('move-root-form').addEventListener('submit', (e) => {
+        e.preventDefault();
+        const val = document.getElementById('move-root-select').value;
+        let targetRootId = null;
+        if (val === '__NEW__') {
+          const newName = document.getElementById('move-root-new-name').value.trim();
+          if (!newName) return;
+          targetRootId = ensureRootByName(newName).id;
+        } else if (val !== '__UNGROUPED__') {
+          targetRootId = val;
+        }
+
+        ui.moveTargetTopics.forEach((t) => ensureTopicMeta(t, targetRootId));
+        ui.selectedTopics.clear();
+        saveData();
+        document.getElementById('move-root-modal').classList.add('hidden');
+        renderAll();
+        showToast('Moved topic(s)');
+      });
+
+      // Bulk Bar Actions
+      document.getElementById('bulk-open-btn').addEventListener('click', () => {
+        const items = Array.from(ui.selectedTopics).flatMap((t) => getItemsForTopic(t));
+        bulkOpenItems(items);
+      });
+      document.getElementById('bulk-move-btn').addEventListener('click', () => {
+        openMoveRootModal(Array.from(ui.selectedTopics));
+      });
+      document.getElementById('bulk-delete-btn').addEventListener('click', () => {
+        confirmDeleteTopics(Array.from(ui.selectedTopics));
+      });
+      document.getElementById('bulk-clear-btn').addEventListener('click', () => {
+        ui.selectedTopics.clear();
+        renderMain();
+      });
+
+      // Bulk Open Fallback Modal
+      document.getElementById('close-bulk-open-modal').addEventListener('click', () => document.getElementById('bulk-open-modal').classList.add('hidden'));
+      document.getElementById('bulk-retry-open-btn').addEventListener('click', () => {
+        document.getElementById('bulk-open-modal').classList.add('hidden');
+        bulkOpenItems(ui.bulkBlockedItems);
+      });
+      document.getElementById('bulk-copy-urls-btn').addEventListener('click', () => {
+        copyText(ui.bulkBlockedItems.map((i) => i.url).join('\n'), 'All URLs copied');
+      });
+
+      // Backup Popover
+      const backupBtn = document.getElementById('backup-menu-btn');
+      const backupPopover = document.getElementById('backup-popover');
+      backupBtn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        backupPopover.classList.toggle('hidden');
+      });
+      window.addEventListener('click', () => backupPopover.classList.add('hidden'));
+
+      document.getElementById('export-txt-btn').addEventListener('click', exportPlaintext);
+      document.getElementById('export-json-btn').addEventListener('click', exportJson);
+      document.getElementById('import-json-btn').addEventListener('click', () => document.getElementById('import-json-input').click());
+      document.getElementById('import-json-input').addEventListener('change', (e) => {
+        const file = e.target.files[0];
+        if (!file) return;
+        const reader = new FileReader();
+        reader.onload = (ev) => {
+          try {
+            const parsed = JSON.parse(ev.target.result);
+            if (!Array.isArray(parsed.items)) throw new Error('Invalid');
+            data.rootTopics = Array.isArray(parsed.rootTopics) ? parsed.rootTopics : [];
+            data.topicMeta = parsed.topicMeta && typeof parsed.topicMeta === 'object' ? parsed.topicMeta : {};
+            data.items = parsed.items;
+            data.items.forEach((i) => ensureTopicMeta(i.topic));
+            saveData();
+            renderAll();
+            showToast(`Imported ${data.items.length} items`);
+          } catch {
+            showToast('Invalid JSON file', '#fb7185');
+          } finally {
+            e.target.value = '';
+          }
+        };
+        reader.readAsText(file);
+      });
+
+      document.getElementById('clear-all-btn').addEventListener('click', () => {
+        showConfirmModal(
+          'Clear All Data?',
+          'This will permanently delete all Root Topics, Topics, and saved links from this browser.',
+          [
+            { label: 'Cancel', className: 'px-3 py-1.5 rounded-lg text-xs font-medium text-[#9494a3] hover:text-white hover:bg-[#18181e]' },
+            {
+              label: 'Clear Everything',
+              className: 'px-3.5 py-1.5 rounded-lg text-xs font-semibold bg-rose-500/20 hover:bg-rose-500/30 text-rose-300 border border-rose-500/30',
+              onClick: () => {
+                data = { rootTopics: [], topicMeta: {}, items: [] };
+                ui.selectedTopics.clear();
+                ui.view = 'all-topics';
+                saveData();
+                renderAll();
+                showToast('All data cleared', '#fb7185');
+              },
+            },
+          ]
+        );
+      });
+
+      // Keyboard Shortcuts (Esc + VideoView HTML5 controls)
+      window.addEventListener('keydown', (e) => {
+        const vvOpen = !document.getElementById('videoview').classList.contains('hidden');
+        if (vvOpen) {
+          if (e.key === 'Escape') {
+            closeVideoView();
+            return;
+          }
+          const isHtml5 = !document.getElementById('vv-html5-wrap').classList.contains('hidden');
+          if (isHtml5) {
+            if (e.key === ' ' || e.key.toLowerCase() === 'k') {
+              e.preventDefault();
+              if (vvVideo.paused) vvVideo.play().catch(() => {});
+              else vvVideo.pause();
+            } else if (e.key.toLowerCase() === 'f') {
+              document.getElementById('vv-fs-btn').click();
+            } else if (e.key.toLowerCase() === 'm') {
+              vvVideo.muted = !vvVideo.muted;
+            } else if (e.key === 'ArrowLeft') {
+              vvVideo.currentTime = Math.max(0, vvVideo.currentTime - 10);
+            } else if (e.key === 'ArrowRight') {
+              vvVideo.currentTime = Math.min(vvVideo.duration || 0, vvVideo.currentTime + 10);
+            }
+          }
+          return;
+        }
+
+        if (e.key === 'Escape') {
+          ['add-modal', 'root-modal', 'edit-link-modal', 'rename-topic-modal', 'move-root-modal', 'confirm-modal', 'bulk-open-modal'].forEach((id) =>
+            document.getElementById(id).classList.add('hidden')
+          );
+          if (ui.selectedTopics.size > 0) {
+            ui.selectedTopics.clear();
+            renderMain();
+          }
+        }
+      });
+
+      // ===================================================================
+      // RENDER ALL & INIT
+      // ===================================================================
+      function renderAll() {
+        renderSidebar();
+        renderMain();
+      }
+
+      loadData();
+      renderAll();
+    })();
+  </script>
+</body>
+</html>
